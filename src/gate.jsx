@@ -6,10 +6,10 @@ export function Gate({ title, open, children }) {
   const [ok, setOk] = useState(false), [code, setCode] = useState(""), [msg, setMsg] = useState("");
   const enter = async (c, quiet) => {
     const good = await open(c).catch(() => false);
-    if (good) { try { sessionStorage.setItem("gate", c); } catch { /* private window */ } setOk(true); }
+    if (good) { try { localStorage.setItem("gate", c); } catch { /* private window */ } setOk(true); }
     else if (!quiet) { setMsg("הקוד שגוי"); setCode(""); }
   };
-  useEffect(() => { let c = null; try { c = sessionStorage.getItem("gate"); } catch { /* private window */ } if (c) enter(c, true); }, []);
+  useEffect(() => { let c = null; try { c = localStorage.getItem("gate"); } catch { /* private window */ } if (c) enter(c, true); }, []);
   if (ok) return children;
   return <form className="lock" onSubmit={(e) => { e.preventDefault(); enter(code.trim()); }}>
     <h1>{title}</h1>
