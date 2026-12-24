@@ -1,0 +1,74 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as E from "../src/engine.js";
+const D = E.date, close = (a, b, t = 1e-6) => assert.ok(Math.abs(a - b) <= t, `${a} != ${b}`);
+
+test("numbers and dates", () => {
+  assert.equal(E.num("(1,234.50)"), -1234.5); assert.equal(E.num("₪ 5,000"), 5000); assert.ok(Number.isNaN(E.num("abc")));
+  assert.equal(E.iso(D("30/11/2026")), "2026-11-30"); assert.ok(Number.isNaN(D("31/02/2026")));
+});
+test("parse pasted tables", () => {
+  const t = E.parseTable("Security\tISIN\tQuantity\tPrice\tCurrency\tMarket Value\nAcme\tUS1\t1,000\t10.5\tUSD\t10,500");
+  assert.deepEqual([t[0].name, t[0].isin, t[0].qty, t[0].price, t[0].ccy, t[0].value], ["Acme", "US1", 1000, 10.5, "USD", 10500]);
+  const c = E.parseTable('Name,Qty,Price\n"Acme, Inc","1,000",10.5');
+  assert.deepEqual([c[0].name, c[0].qty, c[0].price], ["Acme, Inc", 1000, 10.5]);
+  const m = E.parseTable("מזהה\tתאריך\tתיאור\tסכום\tמטבע\nA1\t16/11/2026\tדיבידנד\t412.50\tUSD");
+  assert.deepEqual([m[0].id, m[0].name, m[0].amount], ["A1", "דיבידנד", 412.5]);
+});
+const P = (a, b) => E.reconcile([{ name: "X", isin: "1", ...a }], [{ name: "X", isin: "1", ...b }])[0];
+test("holdings diagnosis", () => {
+  assert.equal(P({ qty: 5, price: 2 }, { qty: 5, price: 2 }).type, "ok");
+  assert.match(P({ qty: 1200, price: 45.1 }, { qty: 300, price: 180.4 }).cause, /פיצול ביחס 4:1/);
+  assert.match(P({ qty: 150, price: 32 }, { qty: 1500, price: 3.2 }).cause, /פיצול הפוך ביחס 1:10/);
+  assert.equal(P({ qty: 8000, price: 4215, ccy: "ILA" }, { qty: 8000, price: 42.15, ccy: "ILS" }).type, "conv");
+  assert.equal(P({ qty: 2000, price: 1890, value: 37800 }, { qty: 2000, price: 18.9, value: 3780 }).type, "real");
+  assert.equal(P({ name: "Harbor 5.25% 2031", qty: 2e5, price: 101.35 }, { name: "Harbor 5.25% 2031", qty: 2e5, price: 99.6 }).type, "conv");
+  assert.equal(P({ qty: 400, price: 62 }, { qty: 650, price: 62 }).type, "timing");
+  assert.match(P({ qty: 100, price: 10, value: 1085 }, { qty: 100, price: 10, value: 1079 }).cause, /שער חליפין/);
+  assert.match(E.reconcile([{ name: "Aurora Fund A", isin: "A", qty: 1, price: 1 }], [{ name: "Aurora Fund I", isin: "B", qty: 1, price: 1 }])[0].cause, /ISIN שונה/);
+});
+test("cash movements", () => {
+  const d = D("16/11/2026"), r = E.reconcileMoves(
+    [{ id: 1, date: d, amount: 412.5 }, { id: 2, date: d, amount: -100 }, { id: 3, date: d, amount: -100 }, { id: 4, date: d, amount: 50 }],
+    [{ id: 9, date: d, amount: 550 }, { id: 8, date: d, amount: -100 }, { id: 7, date: d + E.DAY, amount: 50 }]);
+  assert.deepEqual(r.map((x) => x.type).sort(), ["ok", "real", "real", "timing"]);
+  assert.ok(r.some((x) => /25%/.test(x.cause)) && r.some((x) => /כפולה בבנק/.test(x.cause)));
+  close(r.reduce((s, x) => s + x.diff, 0), 262.5 - 500);
+});
+test("returns", () => {
+  const r = E.returns({ t0: D("30/06/2026"), v0: 1e6, t1: D("30/09/2026"), v1: 1.3e6, flows: [{ t: D("10/08/2026"), amount: 2e5, before: 1.05e6 }] });
+  close(r.twr, 0.092); assert.ok(r.exact);
+  close(E.xirr([{ t: D("2025-01-01"), cf: -100 }, { t: D("2026-01-01"), cf: 110 }]), 0.1, 1e-9);
+  const q = E.returns({ t0: D("30/06/2026"), v0: 1e6, t1: D("30/09/2026"), v1: 1.3e6, flows: [{ t: D("10/08/2026"), amount: 2e5, before: NaN }] });
+  assert.ok(!q.exact); close(q.twr, q.dietz.r); close(q.dietz.r, 1e5 / (1e6 + (2e5 * 51) / 92));
+});
+test("bonds", () => {
+  const b = E.bond({ settle: D("2026-01-15"), maturity: D("2036-01-15"), coupon: 0.05, freq: 2, ytm: 0.05 });
+  close(b.clean, 100, 1e-9); close(b.accrued, 0); close(b.mod, 7.7946, 1e-3);
+  const e = 1e-4, p = (y) => E.bond({ settle: D("2026-04-01"), maturity: D("2036-01-15"), coupon: 0.05, freq: 2, ytm: y }).dirty;
+  const c = E.bond({ settle: D("2026-04-01"), maturity: D("2036-01-15"), coupon: 0.05, freq: 2, ytm: 0.06 });
+  close(-(p(0.06 + e) - p(0.06 - e)) / 2 / e / p(0.06), c.mod, 1e-4);
+  close((p(0.06 + e) + p(0.06 - e) - 2 * p(0.06)) / e / e / p(0.06), c.conv, 1e-2);
+  close(E.bond({ settle: D("2026-04-01"), maturity: D("2036-01-15"), coupon: 0.05, freq: 2, clean: c.clean }).ytm, 0.06, 1e-9);
+  close(E.bond({ settle: D("30/11/2026"), maturity: D("30/07/2031"), coupon: 0.0525, freq: 2, clean: 99.6 }).accrued, 1.75);
+  close(E.bond({ settle: D("2026-01-15"), maturity: D("2031-01-15"), coupon: 0, freq: 0, ytm: 0.04 }).mac, 5, 1e-9);
+});
+test("settlement", () => {
+  const s = (m, d, h) => E.iso(E.settlement(m, D(d), h).date);
+  assert.equal(s("il", "2026-10-30"), "2026-11-01"); assert.equal(s("il", "2026-10-29"), "2026-10-30");
+  assert.equal(s("us", "2026-10-30"), "2026-11-02"); assert.equal(s("eu", "2026-09-29"), "2026-10-01");
+  assert.equal(s("eu", "2027-10-12"), "2027-10-13"); assert.ok(E.settlement("il", D("2026-11-01")).error);
+});
+test("corporate actions", () => {
+  close(E.rights({ qty: 1000, price: 10, sub: 7, a: 1, b: 4 }).terp, 9.4);
+  const s = E.spinoff({ qty: 2000, cost: 60000, parent: 38, child: 24, ratio: 0.25 });
+  close(s.parentCost + s.childCost, 60000); close(s.share, 76000 / 88000);
+});
+test("redaction", () => {
+  const r = E.redact("הלקוח משה לוי, ת.ז. 123456782, חשבון 12-345-678901, שווי 1,250,000 moshe@x.com 052-1234567", ["משה לוי"]);
+  assert.equal(r.text, "הלקוח [לקוח 1], ת.ז. [ת.ז.], חשבון [חשבון], שווי 1,250,000 [אימייל] [טלפון]");
+});
+test("1,000 against 1,500 is timing, 200 against 100 may be a duplicate", () => {
+  assert.equal(P({ qty: 1000, price: 41 }, { qty: 1500, price: 41 }).type, "timing");
+  assert.equal(P({ qty: 200, price: 41 }, { qty: 100, price: 41 }).type, "check");
+});
