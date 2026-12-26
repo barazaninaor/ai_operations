@@ -4,6 +4,7 @@ import { Corporate, Moves, Recon, Settle, TaxFx } from "./part1.jsx";
 import { Bond, Classify, Returns } from "./part2.jsx";
 import { Declare, Glossary, Message, Privacy, Review } from "./part3.jsx";
 import { Rates } from "./rates.jsx";
+import { QUICK } from "./quick.jsx";
 import { Gate } from "./gate.jsx";
 import "./styles.css";
 
@@ -11,6 +12,7 @@ const NAV = [
   ["התאמה", [["recon", "החזקות", Recon], ["moves", "תנועות ומזומן", Moves], ["corporate", "פעולות תאגידיות", Corporate], ["settle", "תאריך סליקה", Settle], ["tax", "מס, מט״ח ואגורות", TaxFx]]],
   ["תשואה וסיווג", [["returns", "תשואת תיק", Returns], ["classify", "סיווג נכסים", Classify]]],
   ["אג״ח", [["rates", "שינוי בריבית", Rates], ["bond", "אג״ח ומח״מ", Bond]]],
+  ["חישובים קצרים", QUICK],
   ["ביקורת AI", [["review", "בדיקת טקסט", Review], ["privacy", "סודיות", Privacy]]],
   ["תקשורת", [["message", "ניסוח הודעות", Message], ["terms", "מונחים", Glossary]]],
   ["סיום", [["declare", "הצהרת שימוש", Declare]]],

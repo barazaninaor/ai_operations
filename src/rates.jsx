@@ -1,5 +1,5 @@
 import * as E from "./engine.js";
-import { Big, Field, Head, Input, Say, useForm } from "./ui.jsx";
+import { Ask, Big, Field, Head, Input, Say, useForm } from "./ui.jsx";
 
 const trim = (x, d = 2) => E.fmt(x, d).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "").replace("-", "−");
 const sg = (x, d = 2) => (Math.abs(x) < 0.5 * 10 ** -d ? "0" : (x > 0 ? "+" : "") + trim(x, d));
@@ -46,6 +46,7 @@ export function Rates() {
       <div className="acts">{[-1, -0.5, 0, 0.25, 1, 2].map((x) => <button type="button" key={x} className="ghost" aria-pressed={dy === x} onClick={() => move("dy")(x)}><N>{sg(x)}%</N></button>)}</div></div>
 
     <section><h3>1. כשנותנים לך מח״מ</h3><p>זה החישוב שהכי סביר לפגוש במבדק. צריך רק את המח״מ המתוקן ואת שווי ההחזקה.</p>
+      <Ask onReset={v.dur === INIT.dur && v.value === INIT.value && dy === INIT.dy ? null : () => set({ ...v, dur: INIT.dur, value: INIT.value, dy: INIT.dy, tip: -1 })}>החזקה של 200,000 באג״ח עם מח״מ מתוקן 6. הריבית עלתה ב-1%. בכמה כסף השתנה השווי?</Ask>
       <div className="grid"><Input label="מח״מ מתוקן" value={v.dur} onChange={on("dur")} inputMode="decimal" /><Input label="שווי ההחזקה" value={v.value} onChange={on("value")} inputMode="decimal" /></div>
       {Number.isFinite(D) && Number.isFinite(V) ? <><Big items={[["שינוי במחיר, בערך", sg(-D * dy) + "%"], ["שינוי בכסף", sg((-D * dy * V) / 100, 0)], ["שווי אחרי השינוי", trim(V * (1 - (D * dy) / 100), 0)]]} />
         <ol className="how"><li>אחוז השינוי: <N>{`−${trim(D)} × ${dy < 0 ? `(${sg(dy)}%)` : trim(dy) + "%"} = ${sg(-D * dy)}%`}</N></li><li>בכסף: <N>{`${trim(V, 0)} × ${sg(-D * dy)}% = ${sg((-D * dy * V) / 100, 0)}`}</N></li></ol>

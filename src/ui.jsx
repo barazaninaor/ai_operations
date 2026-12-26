@@ -45,3 +45,5 @@ export function useForm(key, init) {
   const v = { ...init, ...f };
   return [v, (k) => (x) => set({ ...v, [k]: x }), set];
 }
+// The sample question that a calculator answers with its default values
+export const Ask = ({ children, onReset }) => (<div className="ask"><p><b>שאלה לדוגמה:</b> {children}</p>{onReset && <button type="button" className="link" onClick={onReset}>חזרה למספרים של השאלה</button>}</div>);

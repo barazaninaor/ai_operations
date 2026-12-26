@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as E from "./engine.js";
 import { TAX } from "./data.js";
-import { Big, Copy, Field, Head, Input, KIND, Say, Select, Tag, useForm } from "./ui.jsx";
+import { Ask, Big, Copy, Field, Head, Input, KIND, Say, Select, Tag, useForm } from "./ui.jsx";
 
 const n = E.num, f = E.fmt;
 const EX = {
@@ -86,8 +86,17 @@ export function Moves() {
   </>;
 }
 
+const CORP = { kind: "split", qty: "300", price: "180.40", cost: "42,000", a: "4", b: "1", sub: "140", child: "24", ratio: "0.25", newRatio: "0.5", cash: "12", newPrice: "90" }, SETTLE = { market: "us", trade: "2026-11-30", report: "2026-11-30", hol: "" }, TAXFX = { gross: "550", net: "412.50", rate: "25", amt: "250,000", r1: "3.62", r2: "3.58", qty: "8,000", ag: "4,215", v1: "", v2: "" };
+const ASK = {
+  split: "ללקוח 300 מניות במחיר 180.40, שעלו לו 42,000. קרה פיצול 4:1. מה צריך להופיע בספרים אחרי הפיצול?",
+  rights: "ללקוח 300 מניות במחיר 180.40. הנפקת זכויות: מניה חדשה ב-140 על כל 4 שמחזיקים. מה המחיר הצפוי אחרי ההנפקה, וכמה כסף צריך למימוש?",
+  spin: "ללקוח 300 מניות שעלו לו 42,000. החברה פיצלה חברה חדשה: רבע מניה חדשה לכל מניה. אחרי הפיצול מניית האם ב-180.40 והחדשה ב-24. איך מתחלקת העלות?",
+  merger: "ללקוח 300 מניות במחיר 180.40. במיזוג מקבלים על כל מניה חצי מניה של הרוכשת, במחיר 90, ועוד 12 במזומן. מה הלקוח מקבל?",
+};
+const RATIO = { split: { a: "4", b: "1" }, rights: { a: "1", b: "4" } };
+const same = (v, init, keys) => keys.every((k) => v[k] === init[k]);
 export function Corporate() {
-  const [v, on] = useForm("corp", { kind: "split", qty: "300", price: "180.40", cost: "42,000", a: "4", b: "1", sub: "140", child: "24", ratio: "0.25", newRatio: "0.5", cash: "12", newPrice: "90" });
+  const [v, on, set] = useForm("corp", CORP), base = { ...CORP, kind: v.kind, ...(RATIO[v.kind] || RATIO.split) };
   const q = n(v.qty), p = n(v.price), c = n(v.cost), a = n(v.a), b = n(v.b);
   let out = null;
   if (v.kind === "split") {
@@ -109,8 +118,9 @@ export function Corporate() {
   }
   return <>
     <Head title="פעולות תאגידיות">כמה יחידות, באיזה מחיר ובאיזו עלות צריכים להופיע בספרים אחרי הפעולה.</Head>
+    <Ask onReset={same(v, base, Object.keys(CORP)) ? null : () => set(base)}>{ASK[v.kind]}</Ask>
     <div className="grid">
-      <Select label="סוג הפעולה" value={v.kind} onChange={on("kind")} options={[["split", "פיצול או פיצול הפוך"], ["rights", "הנפקת זכויות"], ["spin", "ספין-אוף"], ["merger", "מיזוג"]]} />
+      <Select label="סוג הפעולה" value={v.kind} onChange={(kind) => set({ ...v, kind, ...(RATIO[kind] || RATIO.split) })} options={[["split", "פיצול או פיצול הפוך"], ["rights", "הנפקת זכויות"], ["spin", "ספין-אוף"], ["merger", "מיזוג"]]} />
       <Input label="כמות לפני" value={v.qty} onChange={on("qty")} /><Input label={v.kind === "spin" ? "מחיר חברת האם אחרי" : "מחיר לפני"} value={v.price} onChange={on("price")} />
       {v.kind !== "rights" && <Input label="עלות כוללת" value={v.cost} onChange={on("cost")} />}
       {(v.kind === "split" || v.kind === "rights") && <><Input label={v.kind === "split" ? "מניות חדשות" : "זכויות חדשות"} hint={v.kind === "split" ? "בפיצול 4:1 כותבים 4. בפיצול הפוך 1:10 כותבים 1" : "כמה מניות חדשות"} value={v.a} onChange={on("a")} /><Input label={v.kind === "split" ? "על כל מניות ישנות" : "על כל מניות קיימות"} value={v.b} onChange={on("b")} /></>}
@@ -124,13 +134,14 @@ export function Corporate() {
 }
 
 export function Settle() {
-  const [v, on] = useForm("settle", { market: "us", trade: "2026-11-30", report: "2026-11-30", hol: "" });
+  const [v, on, set] = useForm("settle", SETTLE);
   const t = E.date(v.trade), rep = E.date(v.report), hol = v.hol.split(/[\s,;]+/).map(E.date).filter(Number.isFinite), m = E.MARKETS[v.market];
   const r = Number.isFinite(t) ? E.settlement(v.market, t, hol) : null;
   const day = (x) => new Intl.DateTimeFormat("he-IL", { weekday: "long", timeZone: "UTC" }).format(x);
   const inBooks = t <= rep, inBank = r?.date <= rep;
   return <>
     <Head title="תאריך סליקה">מתי עסקה נכנסת לדוח הבנק, והאם פער בסוף חודש הוא עיתוי או תקלה.</Head>
+    <Ask onReset={same(v, SETTLE, Object.keys(SETTLE)) ? null : () => set(SETTLE)}>קנייה בארה״ב ביום שני, 30/11/2026. באיזה תאריך היא מסולקת, והאם היא אמורה להופיע בדוח הבנק של אותו יום?</Ask>
     <div className="grid"><Select label="שוק" value={v.market} onChange={on("market")} options={Object.entries(E.MARKETS).map(([k, x]) => [k, x.name])} />
       <Input label="תאריך עסקה" type="date" value={v.trade} onChange={on("trade")} /><Input label="תאריך הדוח" type="date" value={v.report} onChange={on("report")} />
       <Input label="חגים בשוק" hint="למשל 26/11/2026. האתר לא יודע חגים לבד" value={v.hol} onChange={on("hol")} /></div>
@@ -143,21 +154,25 @@ export function Settle() {
 }
 
 export function TaxFx() {
-  const [v, on] = useForm("taxfx", { gross: "550", net: "412.50", rate: "25", amt: "250,000", r1: "3.62", r2: "3.58", qty: "8,000", ag: "4,215", v1: "", v2: "" });
+  const [v, on, set] = useForm("taxfx", TAXFX);
+  const back = (...k) => (same(v, TAXFX, k) ? null : () => set({ ...v, ...Object.fromEntries(k.map((x) => [x, TAXFX[x]])) }));
   const g = n(v.gross), net = n(v.net), rate = n(v.rate) / 100, seen = 1 - net / g, a = n(v.amt), d = a * (n(v.r1) - n(v.r2));
   const match = TAX.find(([, x]) => Math.abs(x / 100 - seen) < 0.002);
   return <>
     <Head title="מס במקור, מט״ח ואגורות">שלושת ההפרשים הקטנים שיוצרים את רוב הפערים בסכומים.</Head>
     <section><h3>מס במקור: ברוטו מול נטו</h3>
+      <Ask onReset={back("gross", "net", "rate")}>הספרים רשמו דיבידנד של 550, והבנק זיכה 412.50. המס הצפוי הוא 25%. האם זה מסביר את ההפרש?</Ask>
       <div className="grid"><Input label="ברוטו (ספרים)" value={v.gross} onChange={on("gross")} /><Input label="נטו (בנק)" value={v.net} onChange={on("net")} /><Input label="שיעור צפוי, %" value={v.rate} onChange={on("rate")} /></div>
       <Big items={[["מס שנוכה", f(g - net)], ["שיעור בפועל", E.pct(seen, 3)], ["נטו צפוי", f(g * (1 - rate))], ["הפרש מהצפוי", f(net - g * (1 - rate))]]} />
       <p>{Math.abs(net - g * (1 - rate)) < 0.02 ? "השיעור תואם לצפוי. הפער הוא מס במקור, ויש לרשום אותו בשורה נפרדת." : `השיעור בפועל שונה מהצפוי.${match ? ` הוא מתאים ל: ${match[0]}.` : ""} יש לבדוק מול הבנק טופס תושבות או עמלה שנוכתה.`}</p>
       <details><summary>שיעורים נפוצים</summary><ul>{TAX.map(([k, x]) => <li key={k}>{k}: {x}%</li>)}</ul><p className="note">לזיהוי ראשוני בלבד. השיעור הקובע מופיע באישור הדיבידנד של הבנק.</p></details></section>
     <section><h3>שער חליפין</h3>
+      <Ask onReset={back("amt", "r1", "r2")}>החזקה של 250,000 דולר. הבנק חישב לפי שער 3.62 והספרים לפי 3.58. מה הפער בשקלים?</Ask>
       <div className="grid"><Input label="סכום במט״ח" value={v.amt} onChange={on("amt")} /><Input label="שער א׳ (בנק)" value={v.r1} onChange={on("r1")} /><Input label="שער ב׳ (ספרים)" value={v.r2} onChange={on("r2")} /></div>
       <Big items={[["לפי שער א׳", f(a * n(v.r1))], ["לפי שער ב׳", f(a * n(v.r2))], ["הפער", f(d)], ["הפרש בשער", E.pct(n(v.r1) / n(v.r2) - 1)]]} />
       <p>הפער נובע מהשער בלבד. השאלה היא איזה תאריך כל צד לקח: תאריך העסקה, תאריך הערך או תאריך הדוח. שווי החזקות משערכים לפי תאריך הדוח, ועסקה רושמים לפי השער שבו בוצעה.</p></section>
     <section><h3>אגורות לשקלים</h3>
+      <Ask onReset={back("qty", "ag")}>8,000 מניות בתל אביב, במחיר 4,215. מה השווי בשקלים?</Ask>
       <div className="grid"><Input label="כמות" value={v.qty} onChange={on("qty")} /><Input label="מחיר באגורות" value={v.ag} onChange={on("ag")} /></div>
       <Big items={[["מחיר בשקלים", f(n(v.ag) / 100, 4)], ["שווי נכון", f((n(v.qty) * n(v.ag)) / 100)], ["שווי שגוי, בלי חלוקה", f(n(v.qty) * n(v.ag))]]} /></section>
   </>;

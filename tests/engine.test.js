@@ -78,3 +78,16 @@ test("the bond of the rate tool matches the numbers in the articles", () => {
   close(p(5, 3, 5).mac, 2.859, 1e-3); close(p(5, 3, 5).mod, 2.723, 1e-3); close(p(0, 10, 5).mac, 10, 1e-9); close(p(5, 3, 5).accrued, 0);
   for (let y = 1; y <= 30; y++) for (const c of [0, 5, 10]) for (const r of [0, 3, 13]) { const b = p(c, y, r); assert.ok([b.clean, b.mod, b.mac].every(Number.isFinite), [c, y, r].join()); }
 });
+test("short calculators: every sample question gets its answer", async () => {
+  const { PAGES, compute, defaults } = await import("../src/quick.js"), all = PAGES.flatMap((p) => p[3]);
+  const want = { trade: 7500, total: 12300, position: 39400, unit: 24, nav: 15, commit: 120000, called: 30000, noi: 65000, gap: 250, cash: 7000, split: [1200, 30, 20], swap: 300, rights: 2250, net: 450, rate: 30, gross: 400, fx: 6720, fxrate: 1.11, fxgap: 1600,
+    coupon: 2100, gain: [9400, 600], price: 105.2421, current: 4.5, ytm: 4.6392, pv: 3000, spread: 210, linked: 33, convert: 1160, accrued: 500, dirty: [98.2, 29460], dates: ["15/09/2026", 75], gapdays: 40, change: [-2, -6000], mod: 6, mix: 4.5, mac: 2.85, simple: 5, profit: 20000, twr: 7.1, chain: -4, dietz: 4 };
+  assert.deepEqual(all.map((c) => c.id).sort(), Object.keys(want).sort());
+  for (const c of all) { const r = compute(c, defaults(c)); assert.deepEqual(r.miss, [], c.id);
+    [want[c.id]].flat().forEach((w, i) => (typeof w === "string" ? assert.equal(r.out[i][1], w, c.id) : close(r.out[i][1], w, 1e-3)));
+    // every written calculation must really add up, and every number in the question must be on the form or in the answer
+    for (const [t, x] of r.how) { assert.ok(!/NaN|–|undefined/.test(t + x), c.id + x); if (!x || x.startsWith("=")) continue;
+      const [a, b] = x.split(" = ").map((y) => Function("return " + y.replace(/,/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\^/g, "**").replace(/([\d.]+)%/g, "($1/100)"))());
+      assert.ok(Math.abs(a - b) <= 0.0051 * Math.max(1, Math.abs(b) / 100), c.id + ": " + x); }
+    assert.ok(compute(c, Object.fromEntries(c.f.map(([k]) => [k, ""]))).miss.length, c.id); }
+});

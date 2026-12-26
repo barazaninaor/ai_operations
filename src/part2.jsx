@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as E from "./engine.js";
 import { CLASSES, classify } from "./data.js";
-import { Big, Copy, Field, Head, Input, Say, Select, Tag, useForm, useSaved } from "./ui.jsx";
+import { Ask, Big, Copy, Field, Head, Input, Say, Select, Tag, useForm, useSaved } from "./ui.jsx";
 
 const n = E.num, f = E.fmt, ex = (t) => { const d = new Date(t); return `=DATE(${d.getUTCFullYear()},${d.getUTCMonth() + 1},${d.getUTCDate()})`; };
 const EX = {
@@ -43,6 +43,7 @@ export function Returns() {
   };
   return <>
     <Head title="תשואת תיק: TWR מול MWR" onExample={() => set(EX)} onClear={() => set({ d0: "", v0: "", d1: "", v1: "", rows: [blank] })}>קודם קובעים מה תזרים חיצוני, ורק אז מחשבים. סיווג שגוי של תנועה אחת משנה את הכול.</Head>
+    <Ask onReset={JSON.stringify(v) === JSON.stringify(EX) ? null : () => set(EX)}>התיק פתח ב-1,000,000 וסגר ב-1,300,000. בדרך היו דיבידנד, הפקדה של 200,000, המרת מטבע ודמי ניהול. מה התשואה?</Ask>
     <div className="grid"><Input label="תאריך פתיחה" type="date" value={v.d0} onChange={on("d0")} /><Input label="שווי פתיחה" value={v.v0} onChange={on("v0")} /><Input label="תאריך סיום" type="date" value={v.d1} onChange={on("d1")} /><Input label="שווי סיום" value={v.v1} onChange={on("v1")} /></div>
     <h3>תנועות בתקופה</h3>
     <div className="flows">{rows.map((r, i) => <fieldset key={i}><legend className="sr">תנועה {i + 1}</legend>
@@ -95,8 +96,9 @@ export function Classify() {
   </>;
 }
 
+const BOND = { settle: "2026-11-30", mat: "2031-07-30", coupon: "5.25", freq: "2", basis: "30/360", by: "clean", clean: "99.60", ytm: "5.35", face: "200,000", dy: "1" };
 export function Bond() {
-  const [v, on] = useForm("bond", { settle: "2026-11-30", mat: "2031-07-30", coupon: "5.25", freq: "2", basis: "30/360", by: "clean", clean: "99.60", ytm: "5.35", face: "200,000", dy: "1" });
+  const [v, on, set0] = useForm("bond", BOND);
   const b = E.bond({ settle: E.date(v.settle), maturity: E.date(v.mat), coupon: n(v.coupon) / 100, freq: +v.freq, basis: v.basis, clean: v.by === "clean" ? n(v.clean) : undefined, ytm: v.by === "ytm" ? n(v.ytm) / 100 : undefined });
   const face = n(v.face), dy = n(v.dy) / 100, s = b?.shock(dy);
   const [p, set] = useSaved("pdur", "שם\tשווי\tמח\"מ\nקרן אג\"ח ממשלתי\t400,000\t6.1\nקרן ריבית משתנה\t250,000\t0.1\nקונצרני\t350,000\t4.2");
@@ -104,6 +106,7 @@ export function Bond() {
   const W = rows.length ? E.weightedDuration(rows) : null;
   return <>
     <Head title="אג״ח ומח״מ">ריבית צבורה, מחיר נקי ומלוכלך, תשואה לפדיון, מח״מ ורגישות לריבית.</Head>
+    <Ask onReset={Object.keys(BOND).every((k) => v[k] === BOND[k]) ? null : () => set0(BOND)}>אג״ח בערך נקוב 200,000, קופון 5.25% פעמיים בשנה, לפירעון ב-30/07/2031. נקנתה לסליקה ב-30/11/2026 במחיר נקי 99.60. כמה משלמים בפועל, מה התשואה, ומה יקרה למחיר אם התשואה תעלה ב-1%?</Ask>
     <div className="grid">
       <Input label="תאריך סליקה" type="date" value={v.settle} onChange={on("settle")} /><Input label="מועד פירעון" type="date" value={v.mat} onChange={on("mat")} />
       <Input label="קופון שנתי, %" value={v.coupon} onChange={on("coupon")} />
