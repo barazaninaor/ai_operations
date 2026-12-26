@@ -72,3 +72,9 @@ test("1,000 against 1,500 is timing, 200 against 100 may be a duplicate", () => 
   assert.equal(P({ qty: 1000, price: 41 }, { qty: 1500, price: 41 }).type, "timing");
   assert.equal(P({ qty: 200, price: 41 }, { qty: 100, price: 41 }).type, "check");
 });
+test("the bond of the rate tool matches the numbers in the articles", () => {
+  const p = (c, y, r) => E.bond({ settle: D("2026-12-01"), maturity: D(`${2026 + y}-12-01`), coupon: c / 100, freq: 1, ytm: r / 100 });
+  close(p(5, 3, 7).clean, 94.751, 1e-3); close(p(5, 3, 3).clean, 105.657, 1e-3); close(p(5, 3, 6).clean, 97.327, 1e-3);
+  close(p(5, 3, 5).mac, 2.859, 1e-3); close(p(5, 3, 5).mod, 2.723, 1e-3); close(p(0, 10, 5).mac, 10, 1e-9); close(p(5, 3, 5).accrued, 0);
+  for (let y = 1; y <= 30; y++) for (const c of [0, 5, 10]) for (const r of [0, 3, 13]) { const b = p(c, y, r); assert.ok([b.clean, b.mod, b.mac].every(Number.isFinite), [c, y, r].join()); }
+});

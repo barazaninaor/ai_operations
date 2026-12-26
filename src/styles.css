@@ -101,3 +101,21 @@ td .do { margin-top: 6px !important; }
 .lock input { text-align: center; font-size: 24px; letter-spacing: 8px; }
 .lock p { min-height: 26px; margin: 6px 0; font-weight: 700; }
 .lock button { width: 100%; }
+:root { --up: light-dark(#0a7a3d, #7dffb0); }
+.run { display: inline-block; font-variant-numeric: tabular-nums; }
+input[type="range"] { padding: 0; border: 0; background: none; accent-color: light-dark(#0a7a3d, #7dffb0); cursor: pointer; }
+.shift { position: sticky; top: 0; z-index: 2; background: var(--bg); border-block: 2px solid var(--ink); padding: 12px 0; }
+.shift .field > span { font-size: 19px; font-weight: 800; }
+.shift button { min-height: 38px; padding: 4px 14px; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.tip { background: var(--mint); color: var(--onmint); padding: 12px 16px; }
+.how, .why { padding-inline-start: 22px; }
+.how li, .why li { margin-block: 6px; max-width: 76ch; }
+.lab { display: grid; grid-template-columns: minmax(230px, 1fr) 2fr; gap: 10px 36px; align-items: center; margin-top: 18px; }
+.curve { margin: 0; }
+.curve svg { width: 100%; height: auto; display: block; }
+.curve figcaption { font-size: 14px; color: var(--soft); }
+.who td:last-child { width: 32%; min-width: 90px; vertical-align: middle; }
+.who i { display: block; height: 16px; min-width: 2px; }
+@media (max-width: 860px) { .lab { grid-template-columns: 1fr; } .shift .acts { gap: 6px; } .shift button { padding: 4px 9px; } }
+@media (max-width: 700px) { .who :is(th, td):last-child { display: none; } }
