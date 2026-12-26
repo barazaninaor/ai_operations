@@ -4,8 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "skill": "node scripts/skill.mjs",
+    "predev": "npm run skill",
     "dev": "vite",
     "test": "node --test tests/*.test.js",
+    "prebuild": "npm run skill",
     "build": "vite build",
     "preview": "vite preview"
   },

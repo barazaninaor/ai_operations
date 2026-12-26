@@ -127,3 +127,7 @@ button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .jump .link { display: inline-block; padding: 5px 0; }
 .calc { scroll-margin-top: 12px; }
 .calc .run { white-space: normal; }
+
+a.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 18px; background: var(--ink); color: var(--bg); border: 1px solid var(--ink); font-weight: 700; text-decoration: none; }
+a.btn:hover { text-decoration: underline; }
+.steps li { margin-block: 6px; }

@@ -7,3 +7,5 @@
 - `npm run build` בונה ל-`dist`
 
 `src/engine.js` מכיל את כל החישובים, `src/data.js` את כללי הסיווג והמונחים.
+
+התיקייה `skill/investment-operations` היא סקיל ל-AI. `npm run skill` אורז אותה ל-`public/skill` (ZIP וקובץ טקסט אחד), וזה קורה לבד לפני `dev` ו-`build`.

@@ -91,3 +91,13 @@ test("short calculators: every sample question gets its answer", async () => {
       assert.ok(Math.abs(a - b) <= 0.0051 * Math.max(1, Math.abs(b) / 100), c.id + ": " + x); }
     assert.ok(compute(c, Object.fromEntries(c.f.map(([k]) => [k, ""]))).miss.length, c.id); }
 });
+test("the skill for download", async () => {
+  await import("../scripts/skill.mjs");
+  const { readFileSync, existsSync } = await import("node:fs"), at = (x) => new URL("../" + x, import.meta.url), dir = "skill/investment-operations/";
+  const s = readFileSync(at(dir + "SKILL.md"), "utf8").replaceAll("\r\n", "\n"), [, name, about] = s.match(/^---\nname: ([a-z-]+)\ndescription: (.+)\n---\n/);
+  assert.equal(name, "investment-operations"); assert.ok(about.length <= 200, `description: ${about.length}`);
+  const refs = [...new Set(s.match(/(references|scripts)\/[\w-]+\.(md|py)/g))], one = readFileSync(at("public/skill/investment-operations.md"), "utf8");
+  assert.equal(refs.length, 8);
+  for (const r of refs) { assert.ok(existsSync(at(dir + r)), r); assert.ok(one.includes("# קובץ: " + r), r); }
+  assert.equal(readFileSync(at("public/skill/investment-operations.zip")).readUInt32LE(0), 0x04034b50);
+});
