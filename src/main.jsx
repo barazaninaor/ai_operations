@@ -25,8 +25,8 @@ function App() {
   const Page = page[2];
   return <>
     <nav aria-label="מחשבונים"><h1>מחשבוני תפעול השקעות</h1>
-      <div className="groups">{NAV.map(([g, items]) => <div key={g}><h2>{g}</h2>{items.map(([k, t]) => <a key={k} href={"#" + k} aria-current={k === page[0] ? "page" : undefined}>{t}</a>)}</div>)}</div>
-      <p>הנתונים נשמרים רק בדפדפן הזה. <button type="button" className="link" onClick={() => { Object.keys(localStorage).filter((k) => k.startsWith("ops.") || k === "gate").forEach((k) => localStorage.removeItem(k)); location.reload(); }}>מחיקת הכול ויציאה</button></p></nav>
+      <div className="groups">{NAV.map(([g, items]) => <div key={g}><h2>{g}</h2>{items.map(([k, t]) => <a key={k} href={"#" + k} aria-current={k === page[0] ? "page" : undefined}>{t}</a>)}</div>)}
+        <button type="button" className="link out" onClick={() => { Object.keys(localStorage).filter((k) => k.startsWith("ops.") || k === "gate").forEach((k) => localStorage.removeItem(k)); location.reload(); }}>מחיקת הכול ויציאה</button></div></nav>
     <main key={page[0]}><Page /></main>
   </>;
 }
