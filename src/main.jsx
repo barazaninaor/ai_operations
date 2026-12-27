@@ -4,7 +4,7 @@ import { Corporate, Moves, Recon, Settle, TaxFx } from "./part1.jsx";
 import { Bond, Classify, Returns } from "./part2.jsx";
 import { Declare, Message, Privacy, Review } from "./part3.jsx";
 import { Rates } from "./rates.jsx";
-import { QUICK } from "./quick.jsx";
+import { BOND_PAGES, BondIndex, QUICK } from "./quick.jsx";
 import { Skill } from "./skill.jsx";
 import { Study } from "./learn/articles.jsx";
 import { Glossary } from "./learn/glossary.jsx";
@@ -15,12 +15,12 @@ import "./styles.css";
 
 const NAME = "תפעול השקעות";
 const LEARN = [["study", "חומר הלימוד", Study], ["terms", "מושגים", Glossary], ["exams", "מבדקים", Exams], ["drills", "תרגילים", Drills], ["cards", "כרטיסים", Cards]];
-const BONDS = ([, title]) => title.startsWith("אג״ח");
 const CALC = [
-  ["התאמה", [["recon", "החזקות", Recon], ["moves", "תנועות ומזומן", Moves], ["corporate", "פעולות תאגידיות", Corporate], ["settle", "תאריך סליקה", Settle], ["tax", "מס, מט״ח ואגורות", TaxFx]]],
-  ["תשואה וסיווג", [["returns", "תשואת תיק", Returns], ["classify", "סיווג נכסים", Classify]]],
-  ["אג״ח", [["rates", "שינוי בריבית", Rates], ["bond", "אג״ח מלאה", Bond], ...QUICK.filter(BONDS)]],
-  ["חישובים קצרים", QUICK.filter((x) => !BONDS(x))],
+  ["התאמה", [["recon", "החזקות", Recon], ["moves", "תנועות ומזומן", Moves], ["settle", "תאריך סליקה", Settle], QUICK["q-cash"]]],
+  ["מניות, מס ומט״ח", [["corporate", "פעולות תאגידיות", Corporate], ["tax", "מס, מט״ח ואגורות", TaxFx], QUICK["q-shares"], QUICK["q-tax"], QUICK["q-fx"]]],
+  ["אג״ח", [["bonds", "כל החישובים", BondIndex], ...BOND_PAGES, ["rates", "שינוי בריבית", Rates], ["bond", "אג״ח מלאה", Bond]]],
+  ["תשואה וסיווג", [["returns", "תשואת תיק", Returns], QUICK["q-returns"], ["classify", "סיווג נכסים", Classify]]],
+  ["שווי וקרנות", [QUICK["q-value"], QUICK["q-funds"]]],
   ["AI ותקשורת", [["review", "בדיקת טקסט", Review], ["privacy", "סודיות", Privacy], ["skill", "סקיל להורדה", Skill], ["message", "ניסוח הודעות", Message], ["declare", "הצהרת שימוש", Declare]]],
 ];
 function Home() {
@@ -30,7 +30,9 @@ function Home() {
     <div className="boxes">{[["לימוד ותרגול", LEARN], ...CALC].map(Box)}</div></div>;
 }
 const HOME = ["", NAME, Home], ALL = [HOME, ...LEARN, ...CALC.flatMap(([, x]) => x)];
-const at = () => ALL.find(([k]) => k === location.hash.slice(1).split("/")[0]) || HOME;
+// Addresses of pages that were split into smaller ones
+const OLD = { "q-bonds": "bonds", "q-accrued": "bonds", "q-events": "q-shares" };
+const at = () => { const k = location.hash.slice(1).split("/")[0]; return ALL.find((x) => x[0] === (OLD[k] ?? k)) || HOME; };
 const leave = () => { if (!confirm("למחוק את כל הנתונים והתשובות שנשמרו באתר, ולצאת?")) return; Object.keys(localStorage).filter((k) => k.startsWith("ops.") || k === "gate").forEach((k) => localStorage.removeItem(k)); location.reload(); };
 
 function App() {

@@ -105,7 +105,7 @@ export function Bond() {
   const rows = useMemo(() => p.split("\n").slice(1).map((l) => l.split(/\t| {2,}|;/)).map((c) => ({ name: c[0], value: n(c[1]), duration: n(c[2]) })).filter((r) => Number.isFinite(r.value) && Number.isFinite(r.duration)), [p]);
   const W = rows.length ? E.weightedDuration(rows) : null;
   return <>
-    <Head title="אג״ח ומח״מ">ריבית צבורה, מחיר נקי ומלוכלך, תשואה לפדיון, מח״מ ורגישות לריבית.</Head>
+    <Head title="אג״ח מלאה">ריבית צבורה, מחיר נקי ומלוכלך, תשואה לפדיון, מח״מ ורגישות לריבית.</Head>
     <Ask onReset={Object.keys(BOND).every((k) => v[k] === BOND[k]) ? null : () => set0(BOND)}>אג״ח בערך נקוב 200,000, קופון 5.25% פעמיים בשנה, לפירעון ב-30/07/2031. נקנתה לסליקה ב-30/11/2026 במחיר נקי 99.60. כמה משלמים בפועל, מה התשואה, ומה יקרה למחיר אם התשואה תעלה ב-1%?</Ask>
     <div className="grid">
       <Input label="תאריך סליקה" type="date" value={v.settle} onChange={on("settle")} /><Input label="מועד פירעון" type="date" value={v.mat} onChange={on("mat")} />

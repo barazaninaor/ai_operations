@@ -294,7 +294,10 @@ main > .grid:has(+ .drill) { max-width: 780px; margin-inline: auto; }
 .lock p { min-height: 26px; margin: 6px 0; color: #ff9a94; font-weight: 600; }
 .lock button { width: 100%; }
 
-@media (max-width: 1280px) {
+.find { max-width: 560px; margin: 0 auto; }
+.jump li { padding: 4px 0; }
+
+@media (max-width: 1500px) {
   .groups { flex-direction: column; align-items: flex-start; }
   .groups > div { display: flex; align-items: center; }
   .groups > div + div { padding-inline-start: 0; border: 0; }

@@ -79,9 +79,15 @@ test("the bond of the rate tool matches the numbers in the articles", () => {
   for (let y = 1; y <= 30; y++) for (const c of [0, 5, 10]) for (const r of [0, 3, 13]) { const b = p(c, y, r); assert.ok([b.clean, b.mod, b.mac].every(Number.isFinite), [c, y, r].join()); }
 });
 test("short calculators: every sample question gets its answer", async () => {
-  const { PAGES, compute, defaults } = await import("../src/quick.js"), all = PAGES.flatMap((p) => p[3]);
+  const { compute, defaults } = await import("../src/calc.js"), { PAGES } = await import("../src/quick.js"), { BONDS } = await import("../src/bonds.js"), all = [...PAGES, ...BONDS].flatMap((p) => p[3]);
   const want = { trade: 7500, total: 12300, position: 39400, unit: 24, nav: 15, commit: 120000, called: 30000, noi: 65000, gap: 250, cash: 7000, split: [1200, 30, 20], swap: 300, rights: 2250, net: 450, rate: 30, gross: 400, fx: 6720, fxrate: 1.11, fxgap: 1600,
-    coupon: 2100, gain: [9400, 600], price: 105.2421, current: 4.5, ytm: 4.6392, pv: 3000, spread: 210, linked: 33, convert: 1160, accrued: 500, dirty: [98.2, 29460], dates: ["15/09/2026", 75], gapdays: 40, change: [-2, -6000], mod: 6, mix: 4.5, mac: 2.85, simple: 5, profit: 20000, twr: 7.1, chain: -4, dietz: 4 };
+    coupon: 2100, gain: [9400, 600], price: 105.2421, current: 4.5, ytm: 4.6392, pv: 3000, spread: 210, linked: 33, convert: 1160, accrued: 500, dirty: [98.2, 29460], dates: ["15/09/2026", 75], gapdays: 40, change: [-2, -6000], mod: 6, mix: 4.5, mac: 2.85, simple: 5, profit: 20000, twr: 7.1, chain: -4, dietz: 4,
+    bmoney: 68600, bpct: [96.5, "ניכיון"], bface: [62000, 62500, 49600, 400], bstate: [300, "פרמיה"], bmove: [-2500, -2.55102, -2.5], bavg: 96.8, bidask: [250, 0.5, 99.35], bfx: [10670, 9700],
+    cpnpay: [180, 360], cpnrate: 4.5, schedule: [11200, 1200, 4], countcp: [6, "15/12/2026", 14], float: [1425, 5.7], cpntax: [375, 125], amort: [240, 6000],
+    days: [75, 76], acc100: 1.25, accmoney: 250, clean: 98.4, pay: 19940, share: [250, 350], basis: [250, 251.93370, 249.86301],
+    currentp: 4.210526, holding: 7.368421, zeroy: 5.409255, bill: [1.522843, 4.7044], addspread: 5.9, bp: [0.25, 500], fv: 1157.625, ytax: 3.75, real: 2.941176, eff: 6.09,
+    fullmac: [2.859410, 2.723248, 100], tomac: 5.15, newprice: 92.15, bpmove: [-7500, -1.5], dv01: 500, finddur: 6, finddy: 0.5, floatdur: 0.25, target: 50, cushion: 1.25, convex: -12.8,
+    index: 5400, recover: [27500, 17500], fxret: 0.88, eloss: 1200, call: 3.414634, cprem: 7.758621 };
   assert.deepEqual(all.map((c) => c.id).sort(), Object.keys(want).sort());
   for (const c of all) { const r = compute(c, defaults(c)); assert.deepEqual(r.miss, [], c.id);
     [want[c.id]].flat().forEach((w, i) => (typeof w === "string" ? assert.equal(r.out[i][1], w, c.id) : close(r.out[i][1], w, 1e-3)));
