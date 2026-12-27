@@ -15,11 +15,12 @@ import "./styles.css";
 
 const NAME = "תפעול השקעות";
 const LEARN = [["study", "חומר הלימוד", Study], ["terms", "מושגים", Glossary], ["exams", "מבדקים", Exams], ["drills", "תרגילים", Drills], ["cards", "כרטיסים", Cards]];
+const BONDS = ([, title]) => title.startsWith("אג״ח");
 const CALC = [
   ["התאמה", [["recon", "החזקות", Recon], ["moves", "תנועות ומזומן", Moves], ["corporate", "פעולות תאגידיות", Corporate], ["settle", "תאריך סליקה", Settle], ["tax", "מס, מט״ח ואגורות", TaxFx]]],
   ["תשואה וסיווג", [["returns", "תשואת תיק", Returns], ["classify", "סיווג נכסים", Classify]]],
-  ["אג״ח", [["rates", "שינוי בריבית", Rates], ["bond", "אג״ח ומח״מ", Bond]]],
-  ["חישובים קצרים", QUICK],
+  ["אג״ח", [["rates", "שינוי בריבית", Rates], ["bond", "אג״ח מלאה", Bond], ...QUICK.filter(BONDS)]],
+  ["חישובים קצרים", QUICK.filter((x) => !BONDS(x))],
   ["AI ותקשורת", [["review", "בדיקת טקסט", Review], ["privacy", "סודיות", Privacy], ["skill", "סקיל להורדה", Skill], ["message", "ניסוח הודעות", Message], ["declare", "הצהרת שימוש", Declare]]],
 ];
 function Home() {
