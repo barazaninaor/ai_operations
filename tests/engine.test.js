@@ -97,6 +97,15 @@ test("short calculators: every sample question gets its answer", async () => {
       assert.ok(Math.abs(a - b) <= 0.0051 * Math.max(1, Math.abs(b) / 100), c.id + ": " + x); }
     assert.ok(compute(c, Object.fromEntries(c.f.map(([k]) => [k, ""]))).miss.length, c.id); }
 });
+test("a portfolio of any number of bonds", async () => {
+  const { compute, defaults, dropRow } = await import("../src/calc.js"), { BONDS } = await import("../src/bonds.js"), c = BONDS.flatMap((p) => p[3]).find((x) => x.id === "mix");
+  const v = { ...defaults(c), n: 40 }; close(compute(c, v).out[0][1], 4.5); // empty rows wait
+  for (let i = 3; i <= 40; i++) Object.assign(v, { ["w" + i]: "100", ["d" + i]: "2" });
+  close(compute(c, v).out[0][1], (240 + 210 + 38 * 200) / 3900);
+  assert.equal(compute(c, { ...v, d7: "" }).miss.length, 1);
+  const d = dropRow(c, { ...defaults(c), n: 3, w3: "100", d3: "9" }, 1); assert.deepEqual([d.n, d.w1, d.d1, d.w2, d.d2, d.w3], [2, "70", "3", "100", "9", undefined]); close(compute(c, d).out[0][1], (210 + 900) / 170);
+  assert.equal(compute(c, dropRow(c, d, 2)).out[0][1], 3);
+});
 test("the skill for download", async () => {
   await import("../scripts/skill.mjs");
   const { readFileSync, existsSync } = await import("node:fs"), at = (x) => new URL("../" + x, import.meta.url), dir = "skill/investment-operations/";

@@ -294,6 +294,9 @@ main > .grid:has(+ .drill) { max-width: 780px; margin-inline: auto; }
 .lock p { min-height: 26px; margin: 6px 0; color: #ff9a94; font-weight: 600; }
 .lock button { width: 100%; }
 
+.rows { margin-block: 14px; }
+.rows > div { display: grid; grid-template-columns: 70px minmax(0, 220px) minmax(0, 220px) auto; gap: 8px 14px; align-items: end; justify-content: start; padding-bottom: 10px; }
+.rows b { padding-bottom: 10px; }
 .find { max-width: 560px; margin: 0 auto; }
 .jump li { padding: 4px 0; }
 
@@ -324,6 +327,9 @@ main > .grid:has(+ .drill) { max-width: 780px; margin-inline: auto; }
   footer { padding: 20px 16px; }
 }
 @media (max-width: 700px) {
+  .rows > div { grid-template-columns: 1fr 1fr; padding-block: 10px; border-top: 1px solid var(--line); }
+  .rows b { align-self: center; padding: 0; }
+  .rows button { grid-column: 2; grid-row: 1; justify-self: end; }
   .who :is(th, td):last-child { display: none; }
   .ans, .ans.flow, .ans.cls { grid-template-columns: 1fr; gap: 6px; }
   .meter { grid-template-columns: 110px 1fr 58px; }
