@@ -34,11 +34,13 @@ export const Tag = ({ t, children }) => <span className={"tag " + t}>{children |
 export const Big = ({ items }) => (
   <dl className="big">{items.filter(Boolean).map(([k, v, note]) => <div key={k}><dt>{k}</dt><dd dir="ltr">{v}</dd>{note && <p>{note}</p>}</div>)}</dl>
 );
-export const Say = ({ children }) => (<aside className="say"><h3>איך להסביר את זה בשיחה</h3>{children}</aside>);
+export const Say = ({ children }) => (<aside className="say"><h3>איך להסביר את זה</h3>{children}</aside>);
 export const Head = ({ title, children, onExample, onClear }) => (
-  <header className="head"><div><h2>{title}</h2><p>{children}</p></div>
+  <header className="head"><div><h1>{title}</h1><p>{children}</p></div>
     <div className="acts">{onExample && <button type="button" className="ghost" onClick={onExample}>טעינת דוגמה</button>}{onClear && <button type="button" className="ghost" onClick={onClear}>ניקוי</button>}</div></header>
 );
+// Marks material that goes beyond the core topics
+export const Extra = () => <span className="extra">להעשרה בלבד</span>;
 // A form of text values kept in one saved object
 export function useForm(key, init) {
   const [f, set] = useSaved(key, init);

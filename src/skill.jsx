@@ -14,7 +14,7 @@ const ASKS = [
 ];
 export function Skill() {
   return <>
-    <Head title="סקיל להורדה">הידע המקצועי של שני האתרים, בקובץ שמעלים לכלי AI. הכלי עובד לפיו, גם בחשבון שאינו שלך.</Head>
+    <Head title="סקיל להורדה">הידע המקצועי של האתר, בקובץ שמעלים לכלי AI. הכלי עובד לפיו, גם בחשבון שאינו שלך.</Head>
     <section><h3>איזו גרסה לקחת</h3>
       <div className="scroll"><table><thead><tr><th>המצב</th><th>מה לוקחים</th></tr></thead><tbody>
         <tr><td>צ׳ט רגיל שאפשר לצרף לו קובץ. מתאים כמעט תמיד</td><td><a className="btn" href={FILE + ".md"} download="investment-operations.md">הורדת קובץ טקסט</a></td></tr>

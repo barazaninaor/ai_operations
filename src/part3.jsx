@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import * as E from "./engine.js";
-import { TERMS } from "./data.js";
 import { Copy, Field, Head, Input, Say, Select, Tag, useForm, useSaved } from "./ui.jsx";
 
 const ET = `מח"מ מתוקן של 6 שנים פירושו שעלייה של 1% בתשואה תוריד את המחיר בכ-0.6%.
@@ -66,12 +65,6 @@ export function Message() {
       ["We ask you to check why you did a mistake", "Could you please review this item?", "לא להאשים"], ["Dear Mr. David", "Dear David / Dear Mr. Cohen", "Mr. עם שם משפחה"]].map((r) => <tr key={r[0]}><td dir="auto">{r[0]}</td><td dir="ltr" className="en">{r[1]}</td><td>{r[2]}</td></tr>)}</tbody></table></div></section>
   </>;
 }
-export function Glossary() {
-  const [q, set] = useState("");
-  const rows = TERMS.filter((t) => t.join(" ").toLowerCase().includes(q.toLowerCase().trim()));
-  return <><Head title="מונחים">חיפוש בעברית או באנגלית.</Head><Input id="gloss" label="חיפוש" value={q} onChange={set} type="search" />
-    <dl className="terms">{rows.map(([e, h, d]) => <div key={e}><dt><bdi>{e}</bdi><span>{h}</span></dt><dd>{d}</dd></div>)}</dl>{!rows.length && <p>לא נמצא מונח.</p>}</>;
-}
 
 const SITE = "אתר מחשבונים אישי שבניתי מראש בעזרת Claude";
 const PRE = [
@@ -81,9 +74,9 @@ const PRE = [
 export function Declare() {
   const [rows, set] = useSaved("declare", PRE);
   const upd = (i, k) => (e) => set(rows.map((r, j) => (j === i ? { ...r, [k]: e.target.value } : r)));
-  const L = { part: "חלק במבדק", tool: "כלי", use: "לאיזו מטרה", check: "מה בדקתי אחרי הכלי" };
+  const L = { part: "חלק במשימה", tool: "כלי", use: "לאיזו מטרה", check: "מה בדקתי אחרי הכלי" };
   const tsv = () => [Object.values(L), ...rows.map((r) => Object.keys(L).map((k) => r[k]))].map((r) => r.join("\t")).join("\n");
-  return <><Head title="הצהרת שימוש ב-AI" onClear={() => set([])}>ההצהרה היא חלק מהציון. למלא תוך כדי עבודה ולא בסוף.</Head>
+  return <><Head title="הצהרת שימוש ב-AI" onClear={() => set([])}>למלא תוך כדי עבודה ולא בסוף.</Head>
     <p className="warn">השורות כאן הן טיוטה. להשאיר רק מה שבאמת עשית, ולתאר בדיקה שבאמת ביצעת.</p>
     <div className="flows decl">{rows.map((r, i) => <fieldset key={i}><legend className="sr">שורה {i + 1}</legend>{Object.keys(L).map((k) => <Field key={k} label={L[k]}><textarea rows={2} value={r[k]} onChange={upd(i, k)} /></Field>)}<button type="button" className="ghost x" onClick={() => set(rows.filter((_, j) => j !== i))}>מחיקה</button></fieldset>)}</div>
     <div className="bar"><button type="button" onClick={() => set([...rows, { part: "", tool: SITE, use: "", check: "" }])}>הוספת שורה</button><Copy text={tsv}>העתקה לאקסל</Copy></div></>;

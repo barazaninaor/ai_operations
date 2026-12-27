@@ -45,7 +45,7 @@ export function Rates() {
     <div className="shift"><Slide label="הריבית בשוק משתנה ב" show={sg(dy) + "%"} value={dy} min="-3" max="3" step="0.25" onChange={move("dy")} />
       <div className="acts">{[-1, -0.5, 0, 0.25, 1, 2].map((x) => <button type="button" key={x} className="ghost" aria-pressed={dy === x} onClick={() => move("dy")(x)}><N>{sg(x)}%</N></button>)}</div></div>
 
-    <section><h3>1. כשנותנים לך מח״מ</h3><p>זה החישוב שהכי סביר לפגוש במבדק. צריך רק את המח״מ המתוקן ואת שווי ההחזקה.</p>
+    <section><h3>1. כשנותנים לך מח״מ</h3><p>זה החישוב הנפוץ ביותר. צריך רק את המח״מ המתוקן ואת שווי ההחזקה.</p>
       <Ask onReset={v.dur === INIT.dur && v.value === INIT.value && dy === INIT.dy ? null : () => set({ ...v, dur: INIT.dur, value: INIT.value, dy: INIT.dy, tip: -1 })}>החזקה של 200,000 באג״ח עם מח״מ מתוקן 6. הריבית עלתה ב-1%. בכמה כסף השתנה השווי?</Ask>
       <div className="grid"><Input label="מח״מ מתוקן" value={v.dur} onChange={on("dur")} inputMode="decimal" /><Input label="שווי ההחזקה" value={v.value} onChange={on("value")} inputMode="decimal" /></div>
       {Number.isFinite(D) && Number.isFinite(V) ? <><Big items={[["שינוי במחיר, בערך", sg(-D * dy) + "%"], ["שינוי בכסף", sg((-D * dy * V) / 100, 0)], ["שווי אחרי השינוי", trim(V * (1 - (D * dy) / 100), 0)]]} />
