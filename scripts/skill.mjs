@@ -31,5 +31,9 @@ const body = read("SKILL.md").replace(/^---\n[\s\S]*?\n---\n+/, "");
 const one = `אלה ההוראות והידע שלפיהם צריך לעבוד בשיחה הזאת. קרא את כל הקובץ. הקבצים שמוזכרים בו מופיעים כאן בהמשך, כל אחד תחת הכותרת ״קובץ״.\n\n${body}\n${ORDER.map((f) => `\n---\n\n# קובץ: ${f}\n\n${read(f).trim()}\n`).join("")}\n---\n\n# קובץ: scripts/ops.py\n\nאם אפשר להריץ Python, לשמור את הקוד כקובץ ולהשתמש בו. אם לא, להתעלם ממנו ולחשב לפי הנוסחאות.\n\n\`\`\`python\n${read("scripts/ops.py").trim()}\n\`\`\`\n`;
 mkdirSync(out, { recursive: true });
 writeFileSync(new URL(NAME + ".zip", out), zip(files.map((f) => [`${NAME}/${f}`, read(f)])));
+// Gemini refuses a skill that holds a script, so its package has the same knowledge without the code
+const plain = read("SKILL.md").replace(/^\| [^|\n]+ \| `scripts\/ops\.py`.*\n/m, "").replace(/^6\. .*$/m, "6. מחשבים שלב אחרי שלב וכותבים כל שלב, כדי שאפשר יהיה לחזור עליו במחשבון.");
+if (/ops\.py|scripts\//.test(plain)) throw new Error("the package for Gemini still mentions code");
+writeFileSync(new URL(NAME + "-gemini.zip", out), zip(files.filter((f) => f.endsWith(".md")).map((f) => [`${NAME}/${f}`, f === "SKILL.md" ? plain : read(f)])));
 writeFileSync(new URL(NAME + ".md", out), "\ufeff" + one); // the mark makes Windows read the Hebrew correctly
 console.log(`skill: ${files.length} files, ${one.length} characters in the text version`);

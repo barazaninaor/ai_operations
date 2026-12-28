@@ -132,4 +132,5 @@ test("the skill for download", async () => {
   assert.equal(refs.length, 8);
   for (const r of refs) { assert.ok(existsSync(at(dir + r)), r); assert.ok(one.includes("# קובץ: " + r), r); }
   assert.equal(readFileSync(at("public/skill/investment-operations.zip")).readUInt32LE(0), 0x04034b50);
+  const g = readFileSync(at("public/skill/investment-operations-gemini.zip")); assert.equal(g.readUInt32LE(0), 0x04034b50); assert.ok(!g.includes("ops.py"));
 });
