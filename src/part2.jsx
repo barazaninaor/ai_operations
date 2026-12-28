@@ -15,6 +15,26 @@ const EX = {
 };
 const SIDE = { ext: "תנועה חיצונית", int: "תנועה פנימית", ask: "צריך לבחור" };
 const blank = { d: "", name: "", amount: "", before: "", type: "" };
+// How the MWR is found: every sum grows by one rate for as long as it was inside, and together they must reach the closing value
+function HowMwr({ R, v0, v1, t1, ext }) {
+  const T = R.days, L = [["שווי הפתיחה", v0, T], ...ext.map((r) => [r.name || "תנועה", r.a, Math.round((t1 - r.t) / E.DAY)])];
+  const end = (r) => L.map(([, a, d]) => a * (1 + r) ** (d / T)), sum = (r) => end(r).reduce((x, y) => x + y, 0), p = (x) => (x < 0 ? `(${f(x)})` : f(x));
+  const lo = Math.max(-0.99, Math.floor(R.mwr * 100) / 100), last = end(R.mwr), base = R.dietz.base;
+  const say = (r) => (Math.abs(sum(r) - v1) < 0.5 ? "בדיוק" : sum(r) < v1 ? "נמוך מדי" : "גבוה מדי");
+  return <section><h3>איך מחשבים את ה-MWR</h3>
+    <p>מחפשים אחוז אחד לכל התקופה. כל סכום גדל לפיו רק בימים שבהם היה בתיק, וביחד הסכומים צריכים להגיע לשווי הסיום: <bdi>{f(v1)}</bdi>.</p>
+    <ol className="how">
+      <li>כמה זמן כל סכום היה בתיק, מתוך {T} ימים: {L.map(([k, a, d]) => `${k} (${f(a, 0)}): ${d} ימים`).join(". ")}.</li>
+      <li>אין נוסחה שנותנת את האחוז ישר, ולכן מנסים אחוזים עד שהסכום מתאים:</li>
+    </ol>
+    <div className="scroll"><table><thead><tr><th>האחוז שמנסים</th>{L.map(([k], i) => <th key={i}>{k}, בסוף</th>)}<th>ביחד</th><th>התוצאה</th></tr></thead>
+      <tbody>{[lo, lo + 0.01, R.mwr].map((r, i) => <tr key={i}><td className="n">{E.pct(r)}</td>{end(r).map((x, j) => <td className="n" key={j}>{f(x)}</td>)}<td className="n">{f(sum(r))}</td><td>{say(r)}</td></tr>)}</tbody></table></div>
+    <ol className="how" start={3}>
+      <li>החישוב של השורה האחרונה: {L.map(([k, a, d], i) => <span key={i}><br />{k}: <bdi dir="ltr" className="run">{p(a)} × (1 + {R.mwr < 0 ? `(${E.pct(R.mwr)})` : E.pct(R.mwr)}) ^ ({d} ÷ {T}) = {p(last[i])}</bdi></span>)}<br />לכן ה-MWR הוא <b dir="ltr">{E.pct(R.mwr)}</b>.</li>
+      <li>באקסל: XIRR עושה את הניסיונות לבד, אבל נותן אחוז שנתי, {E.pct(R.irr)}. ממירים אותו ל-{T} ימים: <bdi dir="ltr" className="run">(1 + {R.irr < 0 ? `(${E.pct(R.irr)})` : E.pct(R.irr)}) ^ ({T} ÷ 365) − 1 = {E.pct(R.mwr)}</bdi></li>
+      <li>בדיקה מהירה ביד (קירוב, Modified Dietz): הרווח חלקי הכסף הממוצע שהיה בתיק. הכסף הממוצע: <bdi dir="ltr" className="run">{L.map(([, a, d], i) => (i ? `${p(a)} × ${d} ÷ ${T}` : f(a))).join(" + ")} = {f(base)}</bdi>. התשואה: <bdi dir="ltr" className="run">{p(R.gain)} ÷ {f(base)} = {E.pct(R.dietz.r)}</bdi></li>
+    </ol></section>;
+}
 export function Returns() {
   const [v, on, set] = useForm("flows", EX);
   const upd = (i, k) => (e) => on("rows")(v.rows.map((r, j) => (j === i ? { ...r, [k]: e.target.value } : r)));
@@ -69,8 +89,9 @@ export function Returns() {
         <li>פנימיות, כבר נמצאות בשווי התיק ולא מחשבים אותן שוב: {rows.filter((r) => r.use === "int").map((r) => r.name || "ללא שם").join(", ") || "אין"}</li>
         <li>הרווח בכסף: <bdi dir="ltr" className="run">{f(v1)} − {f(v0)} − {R.net < 0 ? `(${f(R.net)})` : f(R.net)} = {f(R.gain)}</bdi></li>
         <li>TWR: מחלקים את התקופה בכל תנועה חיצונית, כמו בטבלה, וכופלים: <bdi dir="ltr" className="run">{R.steps.map((s) => `(1 ${s.r < 0 ? "−" : "+"} ${f(Math.abs(s.r) * 100, 3)}%)`).join(" × ")} − 1 = {E.pct(R.twr, 3)}</bdi></li>
-        <li>MWR: XIRR נותן אחוז שנתי של {E.pct(R.irr)}, וממירים אותו ל-{R.days} ימים: <bdi dir="ltr" className="run">(1 + {R.irr < 0 ? `(${E.pct(R.irr)})` : E.pct(R.irr)}) ^ ({R.days} ÷ 365) − 1 = {E.pct(R.mwr)}</bdi></li>
+        <li>MWR: <b dir="ltr">{E.pct(R.mwr)}</b>. {ext.length ? "החישוב המלא מופיע מתחת." : "לא היו תנועות חיצוניות, ולכן הוא שווה ל-TWR."}</li>
       </ol>
+      {ext.length > 0 && Number.isFinite(R.mwr) && <HowMwr {...{ R, v0, v1, t1, ext }} />}
       {ext.length > 0 && <p>חלוקה פשוטה של שווי סיום בשווי פתיחה הייתה נותנת {E.pct(R.naive)}, וזו טעות: היא סופרת את התזרים של הלקוח כרווח או כהפסד.</p>}
       {ext.length > 0 && Math.abs(R.twr - R.mwr) > 0.0005 && <p>ה-MWR {R.mwr > R.twr ? "גבוה" : "נמוך"} מה-TWR, כלומר עיתוי התזרימים {R.mwr > R.twr ? "עזר ללקוח" : "פגע בלקוח"}: {R.mwr > R.twr ? "יותר" : "פחות"} כסף היה בתיק בתקופות הטובות.</p>}
       {R.days > 366 ? <p>התקופה ארוכה משנה. TWR בגילום שנתי: {E.pct(R.twrYear)}.</p> : <p className="note">התקופה אינה ארוכה משנה, ולכן ה-TWR מוצג לתקופה ולא מגולם לשנה.</p>}
