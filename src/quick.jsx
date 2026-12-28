@@ -13,7 +13,7 @@ function Calc({ c }) {
     <Ask onReset={same ? null : () => set(init)}>{c.ask}</Ask>
     <div className="grid">{c.f.map(([k, label, , o = {}]) => (o.pick ? <Select key={k} label={label} value={v[k]} onChange={on(k)} options={o.pick} /> : <Input key={k} label={label} value={v[k]} onChange={on(k)} type={o.date ? "date" : undefined} inputMode={o.date ? undefined : "text"} autoComplete="off" />))}</div>
     {c.rows && <><div className="rows">{Array.from({ length: v.n }, (_, x) => x + 1).map((i) => <div role="group" aria-label={c.rows.name(i)} key={i}><b>{c.rows.name(i)}</b>
-      {c.rows.f.map(([k, label]) => <Input key={k} id={`${c.id}-${k}${i}`} label={label} value={v[k + i] ?? ""} onChange={on(k + i)} inputMode="text" autoComplete="off" />)}
+      {c.rows.f.map(([k, label, o = {}]) => <Input key={k} id={`${c.id}-${k}${i}`} label={label} value={v[k + i] ?? ""} onChange={on(k + i)} type={o.date ? "date" : undefined} inputMode={o.date ? undefined : "text"} autoComplete="off" />)}
       <button type="button" className="ghost" disabled={v.n < 2} aria-label={"מחיקת " + c.rows.name(i)} onClick={() => set(dropRow(c, v, i))}>מחיקה</button></div>)}</div>
       <button type="button" onClick={add}>+ {c.rows.add}</button></>}
     {r.miss.length ? <p className="warn">חסר מספר, או שהמספר לא מתאים. לבדוק את: {r.miss.join(", ")}.</p> : <>

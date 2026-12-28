@@ -81,7 +81,7 @@ test("the bond of the rate tool matches the numbers in the articles", () => {
 test("short calculators: every sample question gets its answer", async () => {
   const { compute, defaults } = await import("../src/calc.js"), { PAGES } = await import("../src/quick.js"), { BONDS } = await import("../src/bonds.js"), all = [...PAGES, ...BONDS].flatMap((p) => p[3]);
   const want = { trade: 7500, total: 12300, position: 39400, unit: 24, nav: 15, commit: 120000, called: 30000, noi: 65000, gap: 250, cash: 7000, split: [1200, 30, 20], swap: 300, rights: 2250, net: 450, rate: 30, gross: 400, fx: 6720, fxrate: 1.11, fxgap: 1600,
-    coupon: 2100, gain: [9400, 600], price: 105.2421, current: 4.5, ytm: 4.6392, pv: 3000, spread: 210, linked: 33, convert: 1160, accrued: 500, dirty: [98.2, 29460], dates: ["15/09/2026", 75], gapdays: 40, change: [-2, -6000], mod: 6, mix: 4.5, mac: 2.85, simple: 5, profit: 20000, twr: 7.1, chain: -4, dietz: 4,
+    coupon: 2100, gain: [9400, 600], price: 105.2421, current: 4.5, ytm: 4.6392, pv: 3000, spread: 210, linked: 33, convert: 1160, accrued: 500, dirty: [98.2, 29460], dates: ["15/09/2026", 75], gapdays: 40, change: [-2, -6000], mod: 6, mix: 4.5, mac: 2.85, simple: 5, profit: 20000, twr: 7.1, mwr: [5, 5, 7476], chain: -4, dietz: 4,
     bmoney: 68600, bpct: [96.5, "ניכיון"], bface: [62000, 62500, 49600, 400], bstate: [300, "פרמיה"], bmove: [-2500, -2.55102, -2.5], bavg: 96.8, bidask: [250, 0.5, 99.35], bfx: [10670, 9700],
     cpnpay: [180, 360], cpnrate: 4.5, schedule: [11200, 1200, 4], countcp: [6, "15/12/2026", 14], float: [1425, 5.7], cpntax: [375, 125], amort: [240, 6000],
     days: [75, 76], acc100: 1.25, accmoney: 250, clean: 98.4, pay: 19940, share: [250, 350], basis: [250, 251.93370, 249.86301],
@@ -105,6 +105,17 @@ test("a portfolio of any number of bonds", async () => {
   assert.equal(compute(c, { ...v, d7: "" }).miss.length, 1);
   const d = dropRow(c, { ...defaults(c), n: 3, w3: "100", d3: "9" }, 1); assert.deepEqual([d.n, d.w1, d.d1, d.w2, d.d2, d.w3], [2, "70", "3", "100", "9", undefined]); close(compute(c, d).out[0][1], (210 + 900) / 170);
   assert.equal(compute(c, dropRow(c, d, 2)).out[0][1], 3);
+});
+test("MWR with any number of deposits and withdrawals", async () => {
+  const { compute, defaults } = await import("../src/calc.js"), { PAGES } = await import("../src/quick.js"), c = PAGES.flatMap((p) => p[3]).find((x) => x.id === "mwr"), base = defaults(c);
+  close(compute(c, { ...base, t1: "", w1: "", b: "110,000" }).out[0][1], 10, 1e-6); // no flows at all
+  // half a year, two deposits and a withdrawal: the same answer as the full return tool
+  const day = E.date, v = { from: "2026-01-01", to: "2026-07-01", a: "10,000", b: "11,300", n: 4, t1: "2026-02-10", w1: "5,000", t2: "2026-04-01", w2: "-4,000", t3: "", w3: "", t4: "2026-05-20", w4: "1,000" };
+  const R = E.returns({ t0: day(v.from), t1: day(v.to), v0: 10000, v1: 11300, flows: [["2026-02-10", 5000], ["2026-04-01", -4000], ["2026-05-20", 1000]].map(([d, amount]) => ({ t: day(d), amount, before: NaN })) }), r = compute(c, v);
+  close(r.out[0][1], R.mwr * 100, 1e-9); close(r.out[1][1], R.irr * 100, 1e-9); assert.equal(r.out[2][1], -700); assert.ok(r.out[0][1] < 0);
+  assert.equal(compute(c, { ...v, t2: "2025-04-01" }).miss.length, 1);
+  assert.equal(compute(c, { ...v, w2: "" }).miss.length, 1);
+  assert.equal(compute(c, { ...v, to: "2025-07-01" }).miss.length, 1);
 });
 test("the skill for download", async () => {
   await import("../scripts/skill.mjs");
