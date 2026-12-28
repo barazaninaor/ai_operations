@@ -141,6 +141,8 @@ dl.big > div { padding: 14px 16px; border: 1px solid var(--line); border-radius:
 .big p { margin: 2px 0 0; color: var(--soft); font-size: 13px; }
 .flows fieldset { display: grid; grid-template-columns: 150px minmax(130px, 1.5fr) 1fr 1fr 1.1fr auto; gap: 10px; align-items: end; margin: 0; padding: 14px 0; border-top: 1px solid var(--line); }
 .flows fieldset > p { grid-column: 1 / -1; margin: 0; font-size: 15px; }
+.flows legend:not(.sr) { padding: 0 0 0 10px; font-weight: 700; }
+.flows fieldset > .side { font-size: 16px; }
 .flows.decl fieldset { grid-template-columns: .7fr 1fr 1.2fr 1.6fr auto; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
 .cards article { padding: 16px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }

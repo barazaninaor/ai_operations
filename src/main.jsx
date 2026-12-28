@@ -19,7 +19,7 @@ const CALC = [
   ["התאמה", [["recon", "החזקות", Recon], ["moves", "תנועות ומזומן", Moves], ["settle", "תאריך סליקה", Settle], QUICK["q-cash"]]],
   ["מניות, מס ומט״ח", [["corporate", "פעולות תאגידיות", Corporate], ["tax", "מס, מט״ח ואגורות", TaxFx], QUICK["q-shares"], QUICK["q-tax"], QUICK["q-fx"]]],
   ["אג״ח", [["bonds", "כל החישובים", BondIndex], ...BOND_PAGES, ["rates", "שינוי בריבית", Rates], ["bond", "אג״ח מלאה", Bond]]],
-  ["תשואה וסיווג", [["returns", "תשואת תיק", Returns], QUICK["q-returns"], ["classify", "סיווג נכסים", Classify]]],
+  ["תשואה וסיווג", [["returns", "תשואה עם תנועות", Returns], QUICK["q-returns"], ["classify", "סיווג נכסים", Classify]]],
   ["שווי וקרנות", [QUICK["q-value"], QUICK["q-funds"]]],
   ["AI ותקשורת", [["review", "בדיקת טקסט", Review], ["privacy", "סודיות", Privacy], ["skill", "סקיל להורדה", Skill], ["message", "ניסוח הודעות", Message], ["declare", "הצהרת שימוש", Declare]]],
 ];

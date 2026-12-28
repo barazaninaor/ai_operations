@@ -5,17 +5,18 @@ import { Ask, Big, Copy, Field, Head, Input, Say, Select, Tag, useForm, useSaved
 
 const n = E.num, f = E.fmt, ex = (t) => { const d = new Date(t); return `=DATE(${d.getUTCFullYear()},${d.getUTCMonth() + 1},${d.getUTCDate()})`; };
 const EX = {
-  d0: "2026-06-30", v0: "1,000,000", d1: "2026-09-30", v1: "1,300,000",
+  d0: "2026-03-31", v0: "800,000", d1: "2026-06-30", v1: "1,020,000",
   rows: [
-    { d: "2026-07-15", name: "דיבידנד מ-Northwind", amount: "8,000", before: "", type: "" },
-    { d: "2026-08-10", name: "הפקדת לקוח", amount: "200,000", before: "1,050,000", type: "" },
-    { d: "2026-09-01", name: "המרת דולרים לשקלים", amount: "-100,000", before: "", type: "" },
-    { d: "2026-09-15", name: "דמי ניהול", amount: "-2,500", before: "", type: "" },
+    { d: "2026-04-10", name: "קופון מאג״ח", amount: "6,000", before: "", type: "" },
+    { d: "2026-05-20", name: "הפקדת לקוח", amount: "160,000", before: "840,000", type: "" },
+    { d: "2026-06-02", name: "קניית קרן סל", amount: "-90,000", before: "", type: "" },
+    { d: "2026-06-15", name: "דמי ניהול", amount: "-2,000", before: "", type: "" },
   ],
 };
+const SIDE = { ext: "תנועה חיצונית", int: "תנועה פנימית", ask: "צריך לבחור" };
 const blank = { d: "", name: "", amount: "", before: "", type: "" };
 export function Returns() {
-  const [v, on, set] = useForm("returns", EX);
+  const [v, on, set] = useForm("flows", EX);
   const upd = (i, k) => (e) => on("rows")(v.rows.map((r, j) => (j === i ? { ...r, [k]: e.target.value } : r)));
   const rows = v.rows.map((r) => ({ ...r, auto: E.classifyFlow(r.name), t: E.date(r.d), a: n(r.amount) })).map((r) => ({ ...r, use: r.type || r.auto.type }));
   const t0 = E.date(v.d0), t1 = E.date(v.d1), v0 = n(v.v0), v1 = n(v.v1);
@@ -42,33 +43,39 @@ export function Returns() {
     return L.map((r) => r.join("\t")).join("\n");
   };
   return <>
-    <Head title="תשואת תיק: TWR מול MWR" onExample={() => set(EX)} onClear={() => set({ d0: "", v0: "", d1: "", v1: "", rows: [blank] })}>קודם קובעים מה תזרים חיצוני, ורק אז מחשבים. סיווג שגוי של תנועה אחת משנה את הכול.</Head>
-    <Ask onReset={JSON.stringify(v) === JSON.stringify(EX) ? null : () => set(EX)}>התיק פתח ב-1,000,000 וסגר ב-1,300,000. בדרך היו דיבידנד, הפקדה של 200,000, המרת מטבע ודמי ניהול. מה התשואה?</Ask>
+    <Head title="תשואת תיק עם תנועות: TWR ו-MWR" onExample={() => set(EX)} onClear={() => set({ d0: "", v0: "", d1: "", v1: "", rows: [blank] })}>כותבים כל תנועה, והמחשבון אומר אם היא פנימית או חיצונית, ולמה. רק תנועה חיצונית, כלומר כסף שהלקוח הכניס או הוציא, משנה את החישוב.</Head>
+    <Ask onReset={JSON.stringify(v) === JSON.stringify(EX) ? null : () => set(EX)}>התיק נפתח ב-31/03/2026 עם 800,000 ונסגר ב-30/06/2026 עם 1,020,000. בדרך היו קופון של 6,000, הפקדת לקוח של 160,000 (רגע לפניה התיק היה שווה 840,000), קניית קרן סל ב-90,000 ודמי ניהול של 2,000. לסווג כל תנועה, ולחשב TWR ו-MWR לתקופה.</Ask>
     <div className="grid"><Input label="תאריך פתיחה" type="date" value={v.d0} onChange={on("d0")} /><Input label="שווי פתיחה" value={v.v0} onChange={on("v0")} /><Input label="תאריך סיום" type="date" value={v.d1} onChange={on("d1")} /><Input label="שווי סיום" value={v.v1} onChange={on("v1")} /></div>
     <h3>תנועות בתקופה</h3>
-    <div className="flows">{rows.map((r, i) => <fieldset key={i}><legend className="sr">תנועה {i + 1}</legend>
+    <div className="flows">{rows.map((r, i) => <fieldset key={i}><legend>תנועה {i + 1}</legend>
       <Field label="תאריך"><input type="date" value={r.d} onChange={upd(i, "d")} /></Field>
-      <Field label="תיאור"><input value={r.name} onChange={upd(i, "name")} /></Field>
+      <Field label="תיאור"><input placeholder="למשל: הפקדת לקוח" value={r.name} onChange={upd(i, "name")} /></Field>
       <Field label="סכום (משיכה במינוס)"><input dir="ltr" value={r.amount} onChange={upd(i, "amount")} /></Field>
       <Field label="שווי תיק רגע לפני"><input dir="ltr" value={r.before} onChange={upd(i, "before")} disabled={r.use !== "ext"} placeholder={r.use === "ext" ? "אם ידוע" : "לא נדרש"} /></Field>
-      <Field label="סיווג"><select value={r.type} onChange={upd(i, "type")}><option value="">אוטומטי: {E.FLOW[r.auto.type]}</option><option value="ext">חיצוני</option><option value="int">פנימי</option></select></Field>
+      <Field label="סיווג"><select value={r.type} onChange={upd(i, "type")}><option value="">לפי התיאור</option><option value="ext">חיצונית</option><option value="int">פנימית</option></select></Field>
       <button type="button" className="ghost x" aria-label="מחיקת תנועה" onClick={() => on("rows")(v.rows.filter((_, j) => j !== i))}>מחיקה</button>
-      {r.name && <p><Tag t={r.use === "ext" ? "real" : r.use === "int" ? "ok" : "check"}>{E.FLOW[r.use]}</Tag> {r.type && r.type !== r.auto.type ? "סיווג ידני שלך." : r.auto.why}</p>}
+      {(r.name || r.type) && <p className="side"><Tag t={r.use === "ext" ? "real" : r.use === "int" ? "ok" : "check"}>{SIDE[r.use]}</Tag> {r.type && r.type !== r.auto.type ? "כך בחרת." : r.auto.why}{r.use === "ext" && !Number.isFinite(n(r.before)) && " כדי שה-TWR יהיה מדויק, צריך גם את שווי התיק רגע לפני התנועה."}</p>}
     </fieldset>)}</div>
-    <button type="button" onClick={() => on("rows")([...v.rows, blank])}>הוספת תנועה</button>
-    {ask.length > 0 && <p className="warn">{ask.length === 1 ? "תנועה אחת מסומנת" : `${ask.length} תנועות מסומנות`} "לבירור" ולא נכללות בחישוב. צריך לבחור סיווג: {ask.map((r) => r.name).join(", ")}.</p>}
+    <button type="button" onClick={() => on("rows")([...v.rows, blank])}>+ הוספת תנועה</button>
+    {ask.length > 0 && <p className="warn">{ask.length === 1 ? "תנועה אחת מסומנת" : `${ask.length} תנועות מסומנות`} "צריך לבחור" ולא נכללות בחישוב. לבחור פנימית או חיצונית: {ask.map((r) => r.name).join(", ")}.</p>}
     {lost.length > 0 && <p className="warn">תזרים חיצוני בלי סכום תקין או מחוץ לתקופה לא נכלל: {lost.map((r) => r.name || "ללא שם").join(", ")}.</p>}
     {R && <>
       <Big items={[["TWR לתקופה", E.pct(R.twr), R.exact ? "מדויק: יש שווי לפני כל תזרים" : "קירוב: חסר שווי לפני תזרים, ולכן שולב Modified Dietz"], ["MWR לתקופה", E.pct(R.mwr), `IRR שנתי: ${E.pct(R.irr)}`], ["Modified Dietz", E.pct(R.dietz.r)], ["רווח בכסף", f(R.gain), `תזרים חיצוני נטו: ${f(R.net)}`]]} />
       <div className="bar"><Copy text={sheet}>העתקה כטבלת אקסל עם נוסחאות</Copy><small>להדביק בתא A1 של גיליון ריק.</small></div>
       <h3>הדרך לתשובה</h3>
       <div className="scroll"><table><thead><tr><th>תת-תקופה</th><th>שווי בתחילה</th><th>שווי בסוף</th><th>תשואה</th></tr></thead><tbody>{R.steps.map((s, i) => <tr key={i}><td className="name">{E.dmy(s.from)} – {E.dmy(s.to)}{s.dietz && <small>Modified Dietz, בסיס {f(s.base)}</small>}</td><td className="n">{f(s.start)}</td><td className="n">{f(s.end)}</td><td className="n">{E.pct(s.r, 3)}</td></tr>)}</tbody></table></div>
-      <p>TWR = <bdi dir="ltr">{R.steps.map((s) => `(1 ${s.r < 0 ? "−" : "+"} ${f(Math.abs(s.r) * 100, 3)}%)`).join(" × ")} − 1 = {E.pct(R.twr, 3)}</bdi></p>
+      <ol className="how">
+        <li>חיצוניות, נכנסות לחישוב: {ext.length ? ext.map((r) => `${r.name || "ללא שם"} (${f(r.a, 0)})`).join(", ") : "אין"}</li>
+        <li>פנימיות, כבר נמצאות בשווי התיק ולא מחשבים אותן שוב: {rows.filter((r) => r.use === "int").map((r) => r.name || "ללא שם").join(", ") || "אין"}</li>
+        <li>הרווח בכסף: <bdi dir="ltr" className="run">{f(v1)} − {f(v0)} − {R.net < 0 ? `(${f(R.net)})` : f(R.net)} = {f(R.gain)}</bdi></li>
+        <li>TWR: מחלקים את התקופה בכל תנועה חיצונית, כמו בטבלה, וכופלים: <bdi dir="ltr" className="run">{R.steps.map((s) => `(1 ${s.r < 0 ? "−" : "+"} ${f(Math.abs(s.r) * 100, 3)}%)`).join(" × ")} − 1 = {E.pct(R.twr, 3)}</bdi></li>
+        <li>MWR: XIRR נותן אחוז שנתי של {E.pct(R.irr)}, וממירים אותו ל-{R.days} ימים: <bdi dir="ltr" className="run">(1 + {R.irr < 0 ? `(${E.pct(R.irr)})` : E.pct(R.irr)}) ^ ({R.days} ÷ 365) − 1 = {E.pct(R.mwr)}</bdi></li>
+      </ol>
       {ext.length > 0 && <p>חלוקה פשוטה של שווי סיום בשווי פתיחה הייתה נותנת {E.pct(R.naive)}, וזו טעות: היא סופרת את התזרים של הלקוח כרווח או כהפסד.</p>}
       {ext.length > 0 && Math.abs(R.twr - R.mwr) > 0.0005 && <p>ה-MWR {R.mwr > R.twr ? "גבוה" : "נמוך"} מה-TWR, כלומר עיתוי התזרימים {R.mwr > R.twr ? "עזר ללקוח" : "פגע בלקוח"}: {R.mwr > R.twr ? "יותר" : "פחות"} כסף היה בתיק בתקופות הטובות.</p>}
       {R.days > 366 ? <p>התקופה ארוכה משנה. TWR בגילום שנתי: {E.pct(R.twrYear)}.</p> : <p className="note">התקופה אינה ארוכה משנה, ולכן ה-TWR מוצג לתקופה ולא מגולם לשנה.</p>}
     </>}
-    <Say><p>בחרתי TWR כי השאלה היא איך התיק נוהל, והלקוח הוא שקובע מתי להפקיד ולמשוך. MWR עונה על שאלה אחרת: כמה הלקוח הרוויח על הכסף שלו בפועל.</p><p>דיבידנד לא סווג כהפקדה כי הכסף נוצר בתוך התיק. אם הייתי מסווג אותו כהפקדה, הייתי מוחק תשואה אמיתית.</p></Say>
+    <Say><p>בחרתי TWR כי השאלה היא איך התיק נוהל, והלקוח הוא שקובע מתי להפקיד ולמשוך. MWR עונה על שאלה אחרת: כמה הלקוח הרוויח על הכסף שלו בפועל.</p><p>קופון או דיבידנד לא סווגו כהפקדה כי הכסף נוצר בתוך התיק. אם הייתי מסווג אותם כהפקדה, הייתי מוחק תשואה אמיתית.</p></Say>
   </>;
 }
 

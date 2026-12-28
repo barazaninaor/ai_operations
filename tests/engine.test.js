@@ -117,6 +117,12 @@ test("MWR with any number of deposits and withdrawals", async () => {
   assert.equal(compute(c, { ...v, w2: "" }).miss.length, 1);
   assert.equal(compute(c, { ...v, to: "2025-07-01" }).miss.length, 1);
 });
+test("inside or outside the portfolio", () => {
+  const w = { ext: ["הפקדת לקוח", "משיכת לקוח לרכישת דירה", "משיכה לקניית דירה", "תשלום ללקוח", "העברה לבנק אחר של הלקוח", "Withdrawal"], int: ["קופון מאג\"ח Cobalt", "קניית קרן סל", "רכישת מניות", "דמי ניהול", "דמי משמרת", "עמלת קנייה", "ניכוי מס במקור על דיבידנד בתיק"], ask: ["קריאה לכסף מקרן פרטית", "העברה בין חשבונות"] };
+  for (const [k, l] of Object.entries(w)) for (const x of l) assert.equal(E.classifyFlow(x).type, k, x);
+  const d = E.date, R = E.returns({ t0: d("2026-03-31"), v0: 800000, t1: d("2026-06-30"), v1: 1020000, flows: [{ t: d("2026-05-20"), amount: 160000, before: 840000 }] });
+  close(R.twr, 0.071, 1e-9); assert.equal(R.gain, 60000); assert.ok(R.exact);
+});
 test("the skill for download", async () => {
   await import("../scripts/skill.mjs");
   const { readFileSync, existsSync } = await import("node:fs"), at = (x) => new URL("../" + x, import.meta.url), dir = "skill/investment-operations/";
