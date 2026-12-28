@@ -134,6 +134,9 @@ td .do { margin-top: 6px !important; }
 .tag.check { border-style: dashed; color: #fff; }
 
 /* Calculators */
+button.cp { display: inline-grid; place-items: center; width: 26px; height: 26px; min-width: 0; min-height: 0; margin: 0 5px; padding: 0; border: 0; border-radius: 5px; background: none; box-shadow: none; color: var(--soft); font-size: 14px; line-height: 1; vertical-align: middle; }
+button.cp:hover, button.cp:focus-visible { background: var(--raised); color: var(--accent); }
+button.cp svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; }
 dl.big { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 20px 0; }
 dl.big > div { padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
 .big dt { color: var(--soft); font-size: 14px; }

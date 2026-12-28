@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { clean, result } from "./clean.js";
 
 // State that survives a refresh. Everything stays in this browser.
 export function useSaved(key, init) {
@@ -8,16 +9,30 @@ export function useSaved(key, init) {
   useEffect(() => { try { localStorage.setItem("ops." + key, JSON.stringify(v)); } catch { /* private window */ } }, [key, v]);
   return [v, set];
 }
+async function toClipboard(t, near) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch {
+    const a = document.createElement("textarea");
+    a.value = t; near.append(a); a.select();
+    const ok = document.execCommand("copy"); a.remove(); return ok;
+  }
+}
+// A small button after a value. It copies the text beside it, without notes, ready for Excel.
+export function CopyIcon({ step }) {
+  const [ok, set] = useState("");
+  const go = async (e) => {
+    const box = e.currentTarget.parentElement, c = box.cloneNode(true); c.querySelectorAll("small, button").forEach((x) => x.remove());
+    set(await toClipboard((step ? result : clean)(c.textContent), document.body) ? "הועתק" : "ההעתקה נחסמה"); setTimeout(() => set(""), 1400);
+  };
+  return <button type="button" className="cp" onClick={go} aria-label={ok || "העתקת הערך"} title={ok || "העתקת הערך"}>{ok === "הועתק" ? "✓" : ok ? "✕" : <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3V2.8c0-.7-.6-1.3-1.3-1.3H2.8c-.7 0-1.3.6-1.3 1.3v6.4c0 .7.6 1.3 1.3 1.3H3" /></svg>}</button>;
+}
+export const Cell = ({ children }) => <td className="n">{children}{[children].flat()[0] !== "–" && <CopyIcon />}</td>;
+export const Run = ({ children }) => <bdi dir="ltr" className="run">{children}<CopyIcon step /></bdi>;
 export function Copy({ text, children = "העתקה" }) {
   const [ok, set] = useState("");
   const go = async () => {
     const t = typeof text === "function" ? text() : text;
-    try { await navigator.clipboard.writeText(t); set("הועתק"); }
-    catch {
-      const a = document.createElement("textarea");
-      a.value = t; document.body.append(a); a.select();
-      set(document.execCommand("copy") ? "הועתק" : "ההעתקה נחסמה"); a.remove();
-    }
+    set(await toClipboard(t, document.body) ? "הועתק" : "ההעתקה נחסמה");
     setTimeout(() => set(""), 1600);
   };
   return <button type="button" className="ghost" onClick={go} aria-live="polite">{ok || children}</button>;
@@ -32,7 +47,7 @@ export const Select = ({ label, value, onChange, options, hint }) => (
 export const KIND = { ok: "תקין", timing: "עיתוי", conv: "מוסכמת רישום", real: "פער אמיתי", check: "לבירור" };
 export const Tag = ({ t, children }) => <span className={"tag " + t}>{children || KIND[t]}</span>;
 export const Big = ({ items }) => (
-  <dl className="big">{items.filter(Boolean).map(([k, v, note]) => <div key={k}><dt>{k}</dt><dd dir="ltr">{v}</dd>{note && <p>{note}</p>}</div>)}</dl>
+  <dl className="big">{items.filter(Boolean).map(([k, v, note]) => <div key={k}><dt>{k}</dt><dd dir="ltr">{v}{v !== "–" && <CopyIcon />}</dd>{note && <p>{note}</p>}</div>)}</dl>
 );
 export const Say = ({ children }) => (<aside className="say"><h3>איך להסביר את זה</h3>{children}</aside>);
 export const Head = ({ title, children, onExample, onClear }) => (

@@ -1,5 +1,5 @@
 import * as E from "./engine.js";
-import { Ask, Big, Field, Head, Input, Say, useForm } from "./ui.jsx";
+import { Ask, Big, Cell, Field, Head, Input, Say, useForm } from "./ui.jsx";
 
 const trim = (x, d = 2) => E.fmt(x, d).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "").replace("-", "−");
 const sg = (x, d = 2) => (Math.abs(x) < 0.5 * 10 ** -d ? "0" : (x > 0 ? "+" : "") + trim(x, d));
@@ -68,7 +68,7 @@ export function Rates() {
         <li>{v.coupon === 0 ? <>אין קופונים בדרך, ולכן ההמתנה הממוצעת היא כל <N>{v.years}</N> השנים.</> : v.years === 1 ? "יש רק תשלום אחד, בעוד שנה, ולכן ההמתנה הממוצעת היא שנה." : <>הפירעון בעוד <N>{v.years}</N> שנים, אבל הקופונים מגיעים קודם. לכן ההמתנה הממוצעת קצרה יותר: <N>{trim(a.mac)}</N> שנים.</>}</li></ul></section>
 
     <section><h3>3. מי נפגע יותר</h3><p>{dy === 0 ? "הזז את השינוי בריבית כדי לראות הבדל." : <>אותו שינוי, <N>{sg(dy)}%</N>, על אג״ח שונות. כולן מתחילות במחיר 100, עם <N>{trim(money, 0)}</N> בכל אחת.</>}</p>
-      <div className="scroll"><table className="who"><thead><tr><th>האג״ח</th><th>מח״מ מתוקן</th><th>שינוי במחיר</th><th>שינוי בכסף</th><th aria-label="השוואה" /></tr></thead><tbody>{rows.map(([t, m, c]) => <tr key={t}><td className="name">{t}</td><td className="n">{trim(m)}</td><td className="n">{sg(c)}%</td><td className="n">{sg((c * money) / 100, 0)}</td><td><i style={{ width: `${(Math.abs(c) / big) * 100}%`, background: c < 0 ? "var(--red)" : "var(--up)" }} /></td></tr>)}</tbody></table></div>
+      <div className="scroll"><table className="who"><thead><tr><th>האג״ח</th><th>מח״מ מתוקן</th><th>שינוי במחיר</th><th>שינוי בכסף</th><th aria-label="השוואה" /></tr></thead><tbody>{rows.map(([t, m, c]) => <tr key={t}><td className="name">{t}</td><Cell>{trim(m)}</Cell><Cell>{sg(c)}%</Cell><Cell>{sg((c * money) / 100, 0)}</Cell><td><i style={{ width: `${(Math.abs(c) / big) * 100}%`, background: c < 0 ? "var(--red)" : "var(--up)" }} /></td></tr>)}</tbody></table></div>
       <p>ככל שהפירעון רחוק יותר, המח״מ גבוה יותר והמחיר זז יותר. בריבית משתנה הקופון מתעדכן עם השוק, ולכן המח״מ קרוב לאפס. כאן הנחתי 0.25, כלומר עדכון כל שלושה חודשים.</p></section>
 
     <Say><p>מחיר וריבית זזים הפוך. המח״מ המתוקן אומר בכמה: מח״מ 6 פירושו בערך 6% במחיר על כל 1% בריבית.</p><p>זה קירוב. ליד כל מח״מ רושמים מקור ותאריך, כי הוא משתנה עם הזמן.</p></Say>

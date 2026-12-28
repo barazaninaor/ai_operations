@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as E from "./engine.js";
 import { TAX } from "./data.js";
-import { Ask, Big, Copy, Field, Head, Input, KIND, Say, Select, Tag, useForm } from "./ui.jsx";
+import { Ask, Big, Cell, Copy, Field, Head, Input, KIND, Say, Select, Tag, useForm } from "./ui.jsx";
 
 const n = E.num, f = E.fmt;
 const EX = {
@@ -44,7 +44,7 @@ export function Recon() {
       <Big items={["real", "timing", "conv", "check", "ok"].map((t) => [KIND[t], count(t)])} />
       <div className="bar"><Copy text={tsv}>העתקה לאקסל עם נוסחאות</Copy><small>להדביק בתא A1 של גיליון ריק.</small></div>
       <div className="scroll"><table><thead><tr><th>נייר</th><th>פער כמות</th><th>פער שווי</th><th>סיווג</th><th>סיבת שורש ופעולה</th></tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}><td className="name">{(r.bank || r.book).name}<small>{(r.bank || r.book).isin}</small></td><td className="n">{r.dq ? f(r.dq, Number.isInteger(r.dq) ? 0 : 2) : "0"}</td><td className="n">{f(r.dv)}</td><td><Tag t={r.type} /><small>{SURE[r.sure]}</small></td><td className="why"><p>{r.cause}</p><p className="do">{r.action}</p></td></tr>)}</tbody></table></div>
+        <tbody>{rows.map((r, i) => <tr key={i}><td className="name">{(r.bank || r.book).name}<small>{(r.bank || r.book).isin}</small></td><Cell>{r.dq ? f(r.dq, Number.isInteger(r.dq) ? 0 : 2) : "0"}</Cell><Cell>{f(r.dv)}</Cell><td><Tag t={r.type} /><small>{SURE[r.sure]}</small></td><td className="why"><p>{r.cause}</p><p className="do">{r.action}</p></td></tr>)}</tbody></table></div>
       <p className="note">פער = בנק פחות ספרים. האתר מזהה דפוסים במספרים ואינו רואה את האסמכתה, ולכן כל סיבה היא השערה עד שבדקת מול תנועה, הודעה תאגידית או אישור עסקה.</p>
     </>}
     <Say><p>התאמתי לפי ISIN ולא לפי שם, ובדקתי שלושה דברים בנפרד: כמות, מחיר ושווי. פער בכמות בלי פער בשווי מצביע על פיצול. פער במחיר פי 100 בלי פער בשווי הוא אגורות מול שקלים. פער בכמות במחיר זהה הוא לרוב עסקה שטרם סולקה.</p><p>בסוף חזרתי למזומן וּוידאתי שהפערים בניירות ובתנועות מסבירים אותו עד הסנט האחרון.</p></Say>
@@ -80,7 +80,7 @@ export function Moves() {
       <Big items={[...ks.map((c) => [`סך הפערים, ${c}`, f(per[c])]), Number.isFinite(gap) && [Math.abs(gap) < 0.01 ? "הפער מוסבר במלואו" : "נשאר לא מוסבר", f(gap)]]} />
       <div className="bar"><Copy text={tsv}>העתקה לאקסל עם נוסחאות</Copy></div>
       <div className="scroll"><table><thead><tr><th>תנועה</th><th>בנק</th><th>ספרים</th><th>פער</th><th>סיווג</th><th>סיבת שורש ופעולה</th></tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}><td className="name">{(r.bank || r.book).name}<small>{[r.bank?.id, r.book?.id].filter(Boolean).join(" · ")}</small></td><td className="n">{r.bank ? f(r.bank.amount) : "–"}<small>{E.dmy(r.bank?.date)}</small></td><td className="n">{r.book ? f(r.book.amount) : "–"}<small>{E.dmy(r.book?.date)}</small></td><td className="n">{f(r.diff)}</td><td><Tag t={r.type} /></td><td className="why"><p>{r.cause}</p><p className="do">{r.action}</p></td></tr>)}</tbody></table></div>
+        <tbody>{rows.map((r, i) => <tr key={i}><td className="name">{(r.bank || r.book).name}<small>{[r.bank?.id, r.book?.id].filter(Boolean).join(" · ")}</small></td><Cell>{r.bank ? f(r.bank.amount) : "–"}<small>{E.dmy(r.bank?.date)}</small></Cell><Cell>{r.book ? f(r.book.amount) : "–"}<small>{E.dmy(r.book?.date)}</small></Cell><Cell>{f(r.diff)}</Cell><td><Tag t={r.type} /></td><td className="why"><p>{r.cause}</p><p className="do">{r.action}</p></td></tr>)}</tbody></table></div>
     </>}
     <Say><p>פער במזומן הוא תוצאה ולא סיבה. לכן לא תיקנתי את היתרה, אלא זיהיתי את התנועות שמסבירות אותה ובדקתי שהסכום שלהן שווה לפער.</p></Say>
   </>;

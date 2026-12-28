@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { BONDS } from "./bonds.js";
 import { compute, defaults, dropRow, fields, show } from "./calc.js";
 import { PAGES } from "./quick.js";
-import { Ask, Big, Extra, Head, Input, Select, useForm } from "./ui.jsx";
+import { Ask, Big, CopyIcon, Extra, Head, Input, Run, Select, useForm } from "./ui.jsx";
 
 const sub = () => location.hash.split("/")[1];
 function Calc({ c }) {
@@ -18,8 +18,8 @@ function Calc({ c }) {
       <button type="button" onClick={add}>+ {c.rows.add}</button></>}
     {r.miss.length ? <p className="warn">חסר מספר, או שהמספר לא מתאים. לבדוק את: {r.miss.join(", ")}.</p> : <>
       <Big items={r.out.map(([k, x, u = ""]) => [k, typeof x === "number" ? show(x, Math.abs(x) < 10 && !u ? 4 : 2) + (Number.isFinite(x) ? u : "") : x])} />
-      <ol className="how">{r.how.map(([t, x]) => <li key={t}>{t}{x && <>: <bdi dir="ltr" className="run">{x}</bdi></>}</li>)}</ol>
-      {r.table && <div className="scroll"><table><thead><tr>{r.table.head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{r.table.rows.map((l) => <tr key={l[0]}>{l.map((x, i) => <td key={i}><bdi>{x}</bdi></td>)}</tr>)}</tbody></table></div>}</>}
+      <ol className="how">{r.how.map(([t, x]) => <li key={t}>{t}{x && <>: <Run>{x}</Run></>}</li>)}</ol>
+      {r.table && <div className="scroll"><table><thead><tr>{r.table.head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{r.table.rows.map((l) => <tr key={l[0]}>{l.map((x, i) => <td key={i}><bdi>{x}</bdi>{i > 0 && <CopyIcon />}</td>)}</tr>)}</tbody></table></div>}</>}
     {c.tip && <p className="tip"><b>לשים לב:</b> {c.tip}</p>}
   </section>;
 }

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import * as E from "./engine.js";
 import { CLASSES, classify } from "./data.js";
-import { Ask, Big, Copy, Field, Head, Input, Say, Select, Tag, useForm, useSaved } from "./ui.jsx";
+import { Ask, Big, Cell, Copy, Field, Head, Input, Run, Say, Select, Tag, useForm, useSaved } from "./ui.jsx";
 
 const n = E.num, f = E.fmt, ex = (t) => { const d = new Date(t); return `=DATE(${d.getUTCFullYear()},${d.getUTCMonth() + 1},${d.getUTCDate()})`; };
 const EX = {
@@ -28,11 +28,11 @@ function HowMwr({ R, v0, v1, t1, ext }) {
       <li>אין נוסחה שנותנת את האחוז ישר, ולכן מנסים אחוזים עד שהסכום מתאים:</li>
     </ol>
     <div className="scroll"><table><thead><tr><th>האחוז שמנסים</th>{L.map(([k], i) => <th key={i}>{k}, בסוף</th>)}<th>ביחד</th><th>התוצאה</th></tr></thead>
-      <tbody>{[lo, lo + 0.01, R.mwr].map((r, i) => <tr key={i}><td className="n">{E.pct(r)}</td>{end(r).map((x, j) => <td className="n" key={j}>{f(x)}</td>)}<td className="n">{f(sum(r))}</td><td>{say(r)}</td></tr>)}</tbody></table></div>
+      <tbody>{[lo, lo + 0.01, R.mwr].map((r, i) => <tr key={i}><Cell>{E.pct(r)}</Cell>{end(r).map((x, j) => <Cell key={j}>{f(x)}</Cell>)}<Cell>{f(sum(r))}</Cell><td>{say(r)}</td></tr>)}</tbody></table></div>
     <ol className="how" start={3}>
-      <li>החישוב של השורה האחרונה: {L.map(([k, a, d], i) => <span key={i}><br />{k}: <bdi dir="ltr" className="run">{p(a)} × (1 + {R.mwr < 0 ? `(${E.pct(R.mwr)})` : E.pct(R.mwr)}) ^ ({d} ÷ {T}) = {p(last[i])}</bdi></span>)}<br />לכן ה-MWR הוא <b dir="ltr">{E.pct(R.mwr)}</b>.</li>
-      <li>באקסל: XIRR עושה את הניסיונות לבד, אבל נותן אחוז שנתי, {E.pct(R.irr)}. ממירים אותו ל-{T} ימים: <bdi dir="ltr" className="run">(1 + {R.irr < 0 ? `(${E.pct(R.irr)})` : E.pct(R.irr)}) ^ ({T} ÷ 365) − 1 = {E.pct(R.mwr)}</bdi></li>
-      <li>בדיקה מהירה ביד (קירוב, Modified Dietz): הרווח חלקי הכסף הממוצע שהיה בתיק. הכסף הממוצע: <bdi dir="ltr" className="run">{L.map(([, a, d], i) => (i ? `${p(a)} × ${d} ÷ ${T}` : f(a))).join(" + ")} = {f(base)}</bdi>. התשואה: <bdi dir="ltr" className="run">{p(R.gain)} ÷ {f(base)} = {E.pct(R.dietz.r)}</bdi></li>
+      <li>החישוב של השורה האחרונה: {L.map(([k, a, d], i) => <span key={i}><br />{k}: <Run>{p(a)} × (1 + {R.mwr < 0 ? `(${E.pct(R.mwr)})` : E.pct(R.mwr)}) ^ ({d} ÷ {T}) = {p(last[i])}</Run></span>)}<br />לכן ה-MWR הוא <b dir="ltr">{E.pct(R.mwr)}</b>.</li>
+      <li>באקסל: XIRR עושה את הניסיונות לבד, אבל נותן אחוז שנתי, {E.pct(R.irr)}. ממירים אותו ל-{T} ימים: <Run>(1 + {R.irr < 0 ? `(${E.pct(R.irr)})` : E.pct(R.irr)}) ^ ({T} ÷ 365) − 1 = {E.pct(R.mwr)}</Run></li>
+      <li>בדיקה מהירה ביד (קירוב, Modified Dietz): הרווח חלקי הכסף הממוצע שהיה בתיק. הכסף הממוצע: <Run>{L.map(([, a, d], i) => (i ? `${p(a)} × ${d} ÷ ${T}` : f(a))).join(" + ")} = {f(base)}</Run>. התשואה: <Run>{p(R.gain)} ÷ {f(base)} = {E.pct(R.dietz.r)}</Run></li>
     </ol></section>;
 }
 export function Returns() {
@@ -45,6 +45,7 @@ export function Returns() {
   const ask = rows.filter((r) => r.use === "ask" && r.name);
   const ok = t1 > t0 && v0 > 0 && Number.isFinite(v1);
   const R = ok ? E.returns({ t0, v0, t1, v1, flows: ext.map((r) => ({ t: r.t, amount: r.a, before: n(r.before) })) }) : null;
+  const odd = R ? R.steps.filter((x) => Math.abs(x.r) > 0.4) : [];
   const sheet = () => {
     const L = [];
     if (R.exact) {
@@ -78,17 +79,18 @@ export function Returns() {
     </fieldset>)}</div>
     <button type="button" onClick={() => on("rows")([...v.rows, blank])}>+ הוספת תנועה</button>
     {ask.length > 0 && <p className="warn">{ask.length === 1 ? "תנועה אחת מסומנת" : `${ask.length} תנועות מסומנות`} "צריך לבחור" ולא נכללות בחישוב. לבחור פנימית או חיצונית: {ask.map((r) => r.name).join(", ")}.</p>}
-    {lost.length > 0 && <p className="warn">תזרים חיצוני בלי סכום תקין או מחוץ לתקופה לא נכלל: {lost.map((r) => r.name || "ללא שם").join(", ")}.</p>}
+    {lost.length > 0 && <p className="warn">התוצאה עוד לא נכונה, כי תנועה חיצונית לא נכללה בה: {lost.map((r) => `תנועה ${rows.indexOf(r) + 1}, ${r.name || "ללא שם"} (${!Number.isFinite(r.t) ? "חסר תאריך" : !Number.isFinite(r.a) ? "חסר סכום" : "התאריך מחוץ לתקופה"})`).join("; ")}.</p>}
+    {odd.length > 0 && <p className="warn">כדאי לבדוק: בין {odd.map((x) => `${E.dmy(x.from)} ל-${E.dmy(x.to)} יצאה תשואה של ${E.pct(x.r)}`).join(", ובין ")}. תשואה כזאת היא כמעט תמיד סימן שחסרה תנועה, שנשארה תנועה מהדוגמה, או ש"שווי תיק רגע לפני" לא נכון.</p>}
     {R && <>
-      <Big items={[["TWR לתקופה", E.pct(R.twr), R.exact ? "מדויק: יש שווי לפני כל תזרים" : "קירוב: חסר שווי לפני תזרים, ולכן שולב Modified Dietz"], ["MWR לתקופה", E.pct(R.mwr), `IRR שנתי: ${E.pct(R.irr)}`], ["Modified Dietz", E.pct(R.dietz.r)], ["רווח בכסף", f(R.gain), `תזרים חיצוני נטו: ${f(R.net)}`]]} />
+      <Big items={[["TWR לתקופה", E.pct(R.twr), lost.length + ask.length ? "חלקי: יש תנועה שלא נכללה" : R.exact ? "מדויק: יש שווי לפני כל תזרים" : "קירוב: חסר שווי לפני תזרים, ולכן שולב Modified Dietz"], ["MWR לתקופה", E.pct(R.mwr), `IRR שנתי: ${E.pct(R.irr)}`], ["Modified Dietz", E.pct(R.dietz.r)], ["רווח בכסף", f(R.gain), `תזרים חיצוני נטו: ${f(R.net)}`]]} />
       <div className="bar"><Copy text={sheet}>העתקה כטבלת אקסל עם נוסחאות</Copy><small>להדביק בתא A1 של גיליון ריק.</small></div>
       <h3>הדרך לתשובה</h3>
-      <div className="scroll"><table><thead><tr><th>תת-תקופה</th><th>שווי בתחילה</th><th>שווי בסוף</th><th>תשואה</th></tr></thead><tbody>{R.steps.map((s, i) => <tr key={i}><td className="name">{E.dmy(s.from)} – {E.dmy(s.to)}{s.dietz && <small>Modified Dietz, בסיס {f(s.base)}</small>}</td><td className="n">{f(s.start)}</td><td className="n">{f(s.end)}</td><td className="n">{E.pct(s.r, 3)}</td></tr>)}</tbody></table></div>
+      <div className="scroll"><table><thead><tr><th>תת-תקופה</th><th>שווי בתחילה</th><th>שווי בסוף</th><th>תשואה</th></tr></thead><tbody>{R.steps.map((s, i) => <tr key={i}><td className="name">{E.dmy(s.from)} – {E.dmy(s.to)}{s.dietz && <small>Modified Dietz, בסיס {f(s.base)}</small>}</td><Cell>{f(s.start)}</Cell><Cell>{f(s.end)}</Cell><Cell>{E.pct(s.r, 3)}</Cell></tr>)}</tbody></table></div>
       <ol className="how">
         <li>חיצוניות, נכנסות לחישוב: {ext.length ? ext.map((r) => `${r.name || "ללא שם"} (${f(r.a, 0)})`).join(", ") : "אין"}</li>
         <li>פנימיות, כבר נמצאות בשווי התיק ולא מחשבים אותן שוב: {rows.filter((r) => r.use === "int").map((r) => r.name || "ללא שם").join(", ") || "אין"}</li>
-        <li>הרווח בכסף: <bdi dir="ltr" className="run">{f(v1)} − {f(v0)} − {R.net < 0 ? `(${f(R.net)})` : f(R.net)} = {f(R.gain)}</bdi></li>
-        <li>TWR: מחלקים את התקופה בכל תנועה חיצונית, כמו בטבלה, וכופלים: <bdi dir="ltr" className="run">{R.steps.map((s) => `(1 ${s.r < 0 ? "−" : "+"} ${f(Math.abs(s.r) * 100, 3)}%)`).join(" × ")} − 1 = {E.pct(R.twr, 3)}</bdi></li>
+        <li>הרווח בכסף: <Run>{f(v1)} − {f(v0)} − {R.net < 0 ? `(${f(R.net)})` : f(R.net)} = {f(R.gain)}</Run></li>
+        <li>TWR: מחלקים את התקופה בכל תנועה חיצונית, כמו בטבלה, וכופלים: <Run>{R.steps.map((s) => `(1 ${s.r < 0 ? "−" : "+"} ${f(Math.abs(s.r) * 100, 3)}%)`).join(" × ")} − 1 = {E.pct(R.twr, 3)}</Run></li>
         <li>MWR: <b dir="ltr">{E.pct(R.mwr)}</b>. {ext.length ? "החישוב המלא מופיע מתחת." : "לא היו תנועות חיצוניות, ולכן הוא שווה ל-TWR."}</li>
       </ol>
       {ext.length > 0 && Number.isFinite(R.mwr) && <HowMwr {...{ R, v0, v1, t1, ext }} />}

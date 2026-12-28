@@ -123,6 +123,11 @@ test("inside or outside the portfolio", () => {
   const d = E.date, R = E.returns({ t0: d("2026-03-31"), v0: 800000, t1: d("2026-06-30"), v1: 1020000, flows: [{ t: d("2026-05-20"), amount: 160000, before: 840000 }] });
   close(R.twr, 0.071, 1e-9); assert.equal(R.gain, 60000); assert.ok(R.exact);
 });
+test("a copied value is ready for Excel", async () => {
+  const { clean, result } = await import("../src/clean.js");
+  for (const [a, b] of [["1,020,000.00", "1020000.00"], ["−6.87%", "-6.87%"], ["(−4,000)", "-4000"], ["+1.5%", "1.5%"], ["15/12/2026", "15/12/2026"], ["ניכיון", "ניכיון"], ["T+1", "T+1"]]) assert.equal(clean(a), b);
+  assert.equal(result("30 × 8 + 70 × 3 = 450"), "450"); assert.equal(result("=XIRR(B1:B3,A1:A3)"), "=XIRR(B1:B3,A1:A3)");
+});
 test("the skill for download", async () => {
   await import("../scripts/skill.mjs");
   const { readFileSync, existsSync } = await import("node:fs"), at = (x) => new URL("../" + x, import.meta.url), dir = "skill/investment-operations/";
