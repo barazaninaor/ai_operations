@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../src/engine.js";
-import { EXAMS, table } from "../src/learn/exams.js";
+import { EXAMS, reconText, table } from "../src/learn/exams.js";
 import { DRILLS } from "../src/learn/drills.js";
 import { classify } from "../src/data.js";
 
@@ -33,4 +33,11 @@ for (const x of EXAMS) {
 const solve = (r) => E.returns({ t0: E.date(r.d0), v0: r.v0, t1: E.date(r.d1), v1: r.v1, flows: r.flows.filter((f) => f[4]).map((f) => ({ t: E.date(f[0]), amount: f[2], before: f[3] ?? NaN })) });
 test("drills always have a finite answer", () => {
   for (const d of DRILLS) for (let i = 0; i < 300; i++) { const q = d.make(); assert.ok(typeof q.a === "string" ? q.a : Number.isFinite(q.a), d.name + JSON.stringify(q)); assert.ok(!/NaN|undefined/.test(q.q + q.why), d.name + q.q + q.why); }
+});
+test("the full copy names both tables and the report date", () => {
+  for (const x of EXAMS) {
+    const t = reconText(x), at = (s) => { const i = t.indexOf(s); assert.ok(i >= 0, x.id + ": " + s); return i; };
+    assert.ok(at("תאריך הדוח: " + x.date) < at("דוח הבנק:\n" + table(x, "bank")) && at("דוח הבנק:") < at("ספרי המשרד:\n" + table(x, "book")) && at("ספרי המשרד:") < at("תנועות:\n" + x.moves));
+    assert.ok(!/undefined|NaN/.test(t));
+  }
 });

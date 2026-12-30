@@ -140,3 +140,6 @@ export const EXAMS = [
 ];
 
 export const table = (ex, side) => [["Security", "ISIN", "Quantity", "Price", "Currency", "Market Value"], ...ex.rows.map((r) => r[side]).filter(Boolean).map((r) => [r[0], r[1], cell(r[2], 0), cell(r[3]), r[4], cell(r[5])])].map((r) => r.join("\t")).join("\n");
+
+// The whole reconciliation part as one text, with the report date and the name of each table
+export const reconText = (x) => [`תאריך הדוח: ${x.date}`, `טבלה 1, דוח הבנק:\n${table(x, "bank")}`, `טבלה 2, ספרי המשרד:\n${table(x, "book")}`, `תנועות:\n${x.moves}`, "סווג כל שורה (תקין, עיתוי, מוסכמת רישום או פער אמיתי) וכתוב את סיבת השורש. עבור על כל השורות יחד, ואם חסר מידע, שאל לפני שאתה עונה."].join("\n\n");

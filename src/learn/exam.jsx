@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as E from "../engine.js";
 import { cell } from "../clean.js";
 import { CLASSES } from "../data.js";
-import { EXAMS, table } from "./exams.js";
+import { EXAMS, reconText, table } from "./exams.js";
 import { Enrichment, Quiz, Topics } from "./quiz.jsx";
 import { EXTRA, QUIZZES } from "./quizzes.js";
 import { Copy, Field, Input, KIND, Tag, useSaved } from "../ui.jsx";
@@ -56,6 +56,7 @@ function Exam({ x, back }) {
       {PARTS.map(([k, t, m]) => <div className="meter" key={k}><span>{t}</span><i><b style={{ width: (S[k] / m) * 100 + "%" }} /></i><span dir="ltr">{Math.round(S[k])} / {m}</span></div>)}</section>}
 
     <section><h2>חלק 1: התאמה <small>40 נקודות</small></h2><p>חשבון לדוגמה, נכון ל-{x.date}. סווג כל שורה וכתוב את סיבת השורש.</p>
+      <Copy text={reconText(x)}>העתקת כל חלק ההתאמה</Copy><small className="note"> תאריך הדוח, הבנק, הספרים והתנועות יחד, עם שמות. מתאים להדבקה בכלי AI.</small>
       <h3>דוח הבנק</h3><Table rows={x.rows.map((r) => r.bank).filter(Boolean)} /><Copy text={table(x, "bank")}>העתקת דוח הבנק</Copy>
       <h3>ספרי המשרד</h3><Table rows={x.rows.map((r) => r.book).filter(Boolean)} /><Copy text={table(x, "book")}>העתקת הספרים</Copy>
       <h3>תנועות רלוונטיות</h3><div className="scroll"><table className="data"><tbody>{x.moves.split("\n").map((l, i) => <tr key={i}>{l.split("\t").map((c, j) => i ? <td key={j} dir="auto">{c}</td> : <th key={j}>{c}</th>)}</tr>)}</tbody></table></div><Copy text={x.moves}>העתקת התנועות</Copy>
