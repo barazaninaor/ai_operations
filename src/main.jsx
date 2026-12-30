@@ -7,6 +7,7 @@ import { Rates } from "./rates.jsx";
 import { BOND_PAGES, BondIndex, QUICK } from "./quick.jsx";
 import { Skill } from "./skill.jsx";
 import { Study } from "./learn/articles.jsx";
+import { Topics } from "./learn/topics.jsx";
 import { Glossary } from "./learn/glossary.jsx";
 import { Exams } from "./learn/exam.jsx";
 import { Cards, Drills } from "./learn/practice.jsx";
@@ -14,7 +15,7 @@ import { Gate } from "./gate.jsx";
 import "./styles.css";
 
 const NAME = "תפעול השקעות";
-const LEARN = [["study", "חומר הלימוד", Study], ["terms", "מושגים", Glossary], ["exams", "מבדקים", Exams], ["drills", "תרגילים", Drills], ["cards", "כרטיסים", Cards]];
+const LEARN = [["study", "חומר הלימוד", Study], ["topics", "תקציר הנושאים", Topics], ["terms", "מושגים", Glossary], ["exams", "מבדקים", Exams], ["drills", "תרגילים", Drills], ["cards", "כרטיסים", Cards]];
 const CALC = [
   ["התאמה", [["recon", "החזקות", Recon], ["moves", "תנועות ומזומן", Moves], ["settle", "תאריך סליקה", Settle], QUICK["q-cash"]]],
   ["מניות, מס ומט״ח", [["corporate", "פעולות תאגידיות", Corporate], ["tax", "מס, מט״ח ואגורות", TaxFx], QUICK["q-shares"], QUICK["q-tax"], QUICK["q-fx"]]],

@@ -347,3 +347,14 @@ main > .grid:has(+ .drill) { max-width: 780px; margin-inline: auto; }
   .drill, .card { padding: 18px 14px; }
 }
 @media print { nav, button, footer { display: none; } }
+
+/* Topics in short */
+.topic { padding: 16px 0 4px; border-top: 1px solid var(--line); }
+.topic h3, .topic > p { margin: 0 0 4px; }
+.topic details { padding: 8px 0 12px; border: 0; }
+.topic summary { color: var(--accent); }
+.topic details > div { margin-top: 10px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
+.topic h4 { margin: 14px 0 4px; }
+.topic h4:first-child { margin-top: 0; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; }
+section[id^="topic-"] { scroll-margin-top: calc(var(--nav) + 12px); }
