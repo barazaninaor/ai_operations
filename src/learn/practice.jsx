@@ -13,7 +13,7 @@ export function Drills() {
     const ok = typeof q.a === "string" ? E.date(v) === E.date(q.a) : Math.abs(E.num(v) - q.a) <= q.tol; setRes(ok); setS({ ok: s.ok + ok, n: s.n + 1 }); };
   return <><h1>תרגילים קצרים</h1><p className="lead">מספרים חדשים בכל פעם. עד עכשיו {s.ok} נכונות מתוך {s.n}.</p>
     <div className="grid"><Select label="נושא" value={k} onChange={(x) => { setK(x); next(x); }} options={[["all", "מעורב"], ...DRILLS.map((d) => [d.name, d.name])]} /></div>
-    <form className="drill" onSubmit={check}><h2>{q.name}</h2><p className="ask">{q.q}</p><Input id="drill" label={"התשובה" + (q.unit ? `, ${q.unit}` : "")} value={v} onChange={setV} readOnly={res !== null} autoComplete="off" />
+    <form className="drill" onSubmit={check}><h2>{q.name}</h2><p className="ask">{q.q}</p><Input id="drill" words={typeof q.a === "string"} label={"התשובה" + (q.unit ? `, ${q.unit}` : "")} value={v} onChange={setV} readOnly={res !== null} autoComplete="off" />
       <div aria-live="polite">{res !== null && <p><b className={res ? "yes" : "no"}>{res ? "נכון." : `לא. התשובה: ${typeof q.a === "string" ? q.a : E.fmt(q.a)}.`}</b> {q.why}</p>}</div>
       <button>{res === null ? "בדיקה" : "התרגיל הבא"}</button> {res === null && <button type="button" className="ghost" onClick={() => next()}>דילוג</button>}</form></>;
 }

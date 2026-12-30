@@ -124,8 +124,12 @@ test("inside or outside the portfolio", () => {
   close(R.twr, 0.071, 1e-9); assert.equal(R.gain, 60000); assert.ok(R.exact);
 });
 test("a copied value is ready for Excel", async () => {
-  const { clean, result } = await import("../src/clean.js");
-  for (const [a, b] of [["1,020,000.00", "1020000.00"], ["−6.87%", "-6.87%"], ["(−4,000)", "-4000"], ["+1.5%", "1.5%"], ["15/12/2026", "15/12/2026"], ["ניכיון", "ניכיון"], ["T+1", "T+1"]]) assert.equal(clean(a), b);
+  const { cell, clean, group, result, sheetHtml } = await import("../src/clean.js");
+  for (const [a, b] of [["1,020,000.00", "1,020,000.00"], ["1020000", "1,020,000"], ["−308922.79", "-308,922.79"], ["−6.87%", "-6.87%"], ["(−4,000)", "-4,000"], ["(300)", "-300"], ["+1.5%", "1.5%"], ["15/12/2026", "15/12/2026"], ["ניכיון", "ניכיון"], ["T+1", "T+1"]]) assert.equal(clean(a), b);
+  for (const [a, b] of [["2000000", "2,000,000"], ["-90000", "-90,000"], ["20,00000.5", "2,000,000.5"], ["1234.56789", "1,234.56789"], ["1,", "1"], ["1.", "1."], ["", ""], ["-", "-"], ["30/11/2026", "30/11/2026"], ["US00NW000011", "US00NW000011"]]) assert.equal(group(a), b);
+  const h = sheetHtml("א\t1,200\t300\t=B1-C1\n=DATE(2026,3,31)\t500.00\t=B2/B1-1\t=SUM(B1:B2)\t2 < 3");
+  assert.deepEqual([...h.matchAll(/<td(.*?)>/g)].map((x) => x[1].replace(/ style='mso-number-format:"|"'|\\/g, "")), ["", "#,##0", "#,##0", "#,##0", "", "#,##0.00", "0.00%", "#,##0.00", ""]); assert.ok(h.includes("2 &lt; 3"));
+  assert.equal(cell(1020000), "1,020,000.00"); assert.equal(cell(1200, 0), "1,200"); assert.equal(cell(NaN), "");
   assert.equal(result("30 × 8 + 70 × 3 = 450"), "450"); assert.equal(result("=XIRR(B1:B3,A1:A3)"), "=XIRR(B1:B3,A1:A3)");
 });
 test("the skill for download", async () => {

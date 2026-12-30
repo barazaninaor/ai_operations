@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import * as E from "./engine.js";
-import { Copy, Field, Head, Input, Say, Select, Tag, useForm, useSaved } from "./ui.jsx";
+import { Box, Copy, Field, Head, Input, Say, Select, Tag, useForm, useSaved } from "./ui.jsx";
 
 const ET = `מח"מ מתוקן של 6 שנים פירושו שעלייה של 1% בתשואה תוריד את המחיר בכ-0.6%.
 המניה התפצלה 4:1 ולכן שווי ההחזקה גדל פי ארבעה.
@@ -12,7 +12,7 @@ export function Review() {
   const rows = useMemo(() => E.reviewText(t), [t]);
   return <>
     <Head title="ביקורת על פלט AI" onExample={() => set(ET)} onClear={() => set("")}>מפרק טקסט לטענות, מסמן כל מספר, ומציג את הכלל שמולו צריך לבדוק.</Head>
-    <Field label="הטקסט לבדיקה"><textarea id="review-text" rows={8} dir="auto" value={t} onChange={(e) => set(e.target.value)} /></Field>
+    <Field label="הטקסט לבדיקה"><Box text={t}><textarea id="review-text" aria-label="הטקסט לבדיקה" rows={8} dir="auto" value={t} onChange={(e) => set(e.target.value)} /></Box></Field>
     <ol className="claims">{rows.map((r, i) => <li key={i}><p className="q" dir="auto">{r.s}</p>
       {r.numbers.length > 0 && <p className="nums">מספרים לאימות: <bdi dir="ltr">{r.numbers.join("  ·  ")}</bdi></p>}
       {r.checks.map((c) => <p key={c.k}><Tag t="timing">{c.k}</Tag> {c.why}</p>)}
@@ -29,8 +29,8 @@ export function Privacy() {
   const r = E.redact(v.text, v.names.split(/[,\n]/));
   return <>
     <Head title="סודיות: ניקוי לפני שליחה ל-AI" onExample={() => set(EP)} onClear={() => set({ text: "", names: "" })}>מחליף פרטים מזהים בסימונים. הכול קורה בדפדפן, ושום דבר לא נשלח.</Head>
-    <Field label="הטקסט המקורי"><textarea id="privacy-text" rows={5} dir="auto" value={v.text} onChange={(e) => on("text")(e.target.value)} /></Field>
-    <Input id="privacy-names" label="שמות להסתרה" hint="מופרדים בפסיק: לקוחות, חברות, בנקים. שמות לא מזוהים אוטומטית" value={v.names} onChange={on("names")} />
+    <Field label="הטקסט המקורי"><Box text={v.text}><textarea id="privacy-text" aria-label="הטקסט המקורי" rows={5} dir="auto" value={v.text} onChange={(e) => on("text")(e.target.value)} /></Box></Field>
+    <Input id="privacy-names" label="שמות להסתרה" hint="מופרדים בפסיק: לקוחות, חברות, בנקים. שמות לא מזוהים אוטומטית" value={v.names} words onChange={on("names")} />
     <h3>הטקסט הנקי</h3><p className="out" dir="auto">{r.text}</p><div className="bar"><Copy text={r.text} /><small>הוסתרו {r.found.length} פרטים.</small></div>
     <p className="warn">לקרוא לפני שליחה. גם בלי שם, שילוב של סכום חריג, נייר נדיר ותאריך יכול לזהות לקוח.</p>
     <Say><p>לכלי AI חיצוני לא מכניסים שם, תעודת זהות, מספר חשבון או קובץ מלא של לקוח. שולחים מבנה ומספרים כלליים, או עובדים בכלי שהמשרד אישר בהסכם שמונע אימון על המידע. אם אין מדיניות כתובה, שואלים לפני ולא אחרי.</p></Say>
@@ -56,7 +56,7 @@ export function Message() {
   const text = MSG[kind][1](v);
   return <>
     <Head title="ניסוח הודעות" onClear={() => set({ ...all, [kind]: undefined })}>פער, סיבה, מה נעשה, מה נדרש ועד מתי. בלי הקדמות.</Head>
-    <div className="grid"><Select label="סוג ההודעה" value={kind} onChange={setKind} options={Object.entries(MSG).map(([k, x]) => [k, x[0]])} />{use.map((k) => <Input key={k} id={"msg-" + k} label={L[k]} value={v[k]} onChange={on(k)} />)}</div>
+    <div className="grid"><Select label="סוג ההודעה" value={kind} onChange={setKind} options={Object.entries(MSG).map(([k, x]) => [k, x[0]])} />{use.map((k) => <Input key={k} id={"msg-" + k} label={L[k]} value={v[k]} words onChange={on(k)} />)}</div>
     <pre className="out" dir={kind === "internal" ? "rtl" : "ltr"}>{text}</pre><div className="bar"><Copy text={text} /></div>
     <section><h3>לתיקון אנגלית: הטעויות הנפוצות</h3><div className="scroll"><table><thead><tr><th>במקום</th><th>לכתוב</th><th>למה</th></tr></thead><tbody dir="auto">{[
       ["We didn't got the money", "We have not received the funds", "זמן נכון ומשלב מקצועי"], ["Please do the needful", "Please confirm the settlement by 3 December", "בקשה מדויקת ותאריך"],
@@ -78,6 +78,6 @@ export function Declare() {
   const tsv = () => [Object.values(L), ...rows.map((r) => Object.keys(L).map((k) => r[k]))].map((r) => r.join("\t")).join("\n");
   return <><Head title="הצהרת שימוש ב-AI" onClear={() => set([])}>למלא תוך כדי עבודה ולא בסוף.</Head>
     <p className="warn">השורות כאן הן טיוטה. להשאיר רק מה שבאמת עשית, ולתאר בדיקה שבאמת ביצעת.</p>
-    <div className="flows decl">{rows.map((r, i) => <fieldset key={i}><legend className="sr">שורה {i + 1}</legend>{Object.keys(L).map((k) => <Field key={k} label={L[k]}><textarea rows={2} value={r[k]} onChange={upd(i, k)} /></Field>)}<button type="button" className="ghost x" onClick={() => set(rows.filter((_, j) => j !== i))}>מחיקה</button></fieldset>)}</div>
+    <div className="flows decl">{rows.map((r, i) => <fieldset key={i}><legend className="sr">שורה {i + 1}</legend>{Object.keys(L).map((k) => <Field key={k} label={L[k]}><Box text={r[k]}><textarea aria-label={L[k]} rows={2} value={r[k]} onChange={upd(i, k)} /></Box></Field>)}<button type="button" className="ghost x" onClick={() => set(rows.filter((_, j) => j !== i))}>מחיקה</button></fieldset>)}</div>
     <div className="bar"><button type="button" onClick={() => set([...rows, { part: "", tool: SITE, use: "", check: "" }])}>הוספת שורה</button><Copy text={tsv}>העתקה לאקסל</Copy></div></>;
 }

@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import * as E from "./engine.js";
+import { cell } from "./clean.js";
 import { CLASSES, classify } from "./data.js";
-import { Ask, Big, Cell, Copy, Field, Head, Input, Run, Say, Select, Tag, useForm, useSaved } from "./ui.jsx";
+import { Ask, Big, Box, Cell, Copy, Field, Head, Input, Run, Say, Select, Tag, useForm, useSaved } from "./ui.jsx";
 
 const n = E.num, f = E.fmt, ex = (t) => { const d = new Date(t); return `=DATE(${d.getUTCFullYear()},${d.getUTCMonth() + 1},${d.getUTCDate()})`; };
 const EX = {
@@ -37,7 +38,7 @@ function HowMwr({ R, v0, v1, t1, ext }) {
 }
 export function Returns() {
   const [v, on, set] = useForm("flows", EX);
-  const upd = (i, k) => (e) => on("rows")(v.rows.map((r, j) => (j === i ? { ...r, [k]: e.target.value } : r)));
+  const upd = (i, k) => (x) => on("rows")(v.rows.map((r, j) => (j === i ? { ...r, [k]: x } : r)));
   const rows = v.rows.map((r) => ({ ...r, auto: E.classifyFlow(r.name), t: E.date(r.d), a: n(r.amount) })).map((r) => ({ ...r, use: r.type || r.auto.type }));
   const t0 = E.date(v.d0), t1 = E.date(v.d1), v0 = n(v.v0), v1 = n(v.v1);
   const ext = rows.filter((r) => r.use === "ext" && Number.isFinite(r.a) && r.t >= t0 && r.t <= t1);
@@ -51,15 +52,15 @@ export function Returns() {
     if (R.exact) {
       const F = [...R.steps.slice(0, -1)].filter((s) => s.flow !== undefined);
       L.push(["תאריך", "שווי לפני תזרים", "תזרים חיצוני", "שווי אחרי תזרים", "תשואת תת-תקופה", "מקדם", "תזרים ל-XIRR"]);
-      L.push([ex(t0), v0, R.steps[0].start - v0, "=B2+C2", "", "", "=-D2"]); // a flow on the first day joins the opening value
-      F.forEach((s, i) => { const k = i + 3; L.push([ex(s.to), s.end, s.flow, `=B${k}+C${k}`, `=B${k}/D${k - 1}-1`, `=1+E${k}`, `=-C${k}`]); });
+      L.push([ex(t0), cell(v0), cell(R.steps[0].start - v0), "=B2+C2", "", "", "=-D2"]); // a flow on the first day joins the opening value
+      F.forEach((s, i) => { const k = i + 3; L.push([ex(s.to), cell(s.end), cell(s.flow), `=B${k}+C${k}`, `=B${k}/D${k - 1}-1`, `=1+E${k}`, `=-C${k}`]); });
       const k = F.length + 3;
-      L.push([ex(t1), v1, 0, `=B${k}+C${k}`, `=B${k}/D${k - 1}-1`, `=1+E${k}`, `=B${k}`], [], ["TWR", `=PRODUCT(F3:F${k})-1`], ["IRR שנתי", `=XIRR(G2:G${k},A2:A${k})`], ["MWR לתקופה", `=(1+B${k + 3})^((A${k}-A2)/365)-1`]);
+      L.push([ex(t1), cell(v1), cell(0), `=B${k}+C${k}`, `=B${k}/D${k - 1}-1`, `=1+E${k}`, `=B${k}`], [], ["TWR", `=PRODUCT(F3:F${k})-1`], ["IRR שנתי", `=XIRR(G2:G${k},A2:A${k})`], ["MWR לתקופה", `=(1+B${k + 3})^((A${k}-A2)/365)-1`]);
     } else {
-      L.push(["תאריך", "תזרים חיצוני", "משקל", "תזרים משוקלל", "תזרים ל-XIRR"], [ex(t0), v0, 1, "=B2*C2", "=-B2"]);
-      ext.forEach((r, i) => { const k = i + 3; L.push([ex(r.t), r.a, `=(A$${ext.length + 3}-A${k})/(A$${ext.length + 3}-A$2)`, `=B${k}*C${k}`, `=-B${k}`]); });
+      L.push(["תאריך", "תזרים חיצוני", "משקל", "תזרים משוקלל", "תזרים ל-XIRR"], [ex(t0), cell(v0), 1, "=B2*C2", "=-B2"]);
+      ext.forEach((r, i) => { const k = i + 3; L.push([ex(r.t), cell(r.a), `=(A$${ext.length + 3}-A${k})/(A$${ext.length + 3}-A$2)`, `=B${k}*C${k}`, `=-B${k}`]); });
       const k = ext.length + 3;
-      L.push([ex(t1), v1, "", "", `=B${k}`], [], ["Modified Dietz", `=(B${k}-SUM(B2:B${k - 1}))/SUM(D2:D${k - 1})`], ["IRR שנתי", `=XIRR(E2:E${k},A2:A${k})`]);
+      L.push([ex(t1), cell(v1), "", "", `=B${k}`], [], ["Modified Dietz", `=(B${k}-SUM(B2:B${k - 1}))/SUM(D2:D${k - 1})`], ["IRR שנתי", `=XIRR(E2:E${k},A2:A${k})`]);
     }
     return L.map((r) => r.join("\t")).join("\n");
   };
@@ -69,11 +70,11 @@ export function Returns() {
     <div className="grid"><Input label="תאריך פתיחה" type="date" value={v.d0} onChange={on("d0")} /><Input label="שווי פתיחה" value={v.v0} onChange={on("v0")} /><Input label="תאריך סיום" type="date" value={v.d1} onChange={on("d1")} /><Input label="שווי סיום" value={v.v1} onChange={on("v1")} /></div>
     <h3>תנועות בתקופה</h3>
     <div className="flows">{rows.map((r, i) => <fieldset key={i}><legend>תנועה {i + 1}</legend>
-      <Field label="תאריך"><input type="date" value={r.d} onChange={upd(i, "d")} /></Field>
-      <Field label="תיאור"><input placeholder="למשל: הפקדת לקוח" value={r.name} onChange={upd(i, "name")} /></Field>
-      <Field label="סכום (משיכה במינוס)"><input dir="ltr" value={r.amount} onChange={upd(i, "amount")} /></Field>
-      <Field label="שווי תיק רגע לפני"><input dir="ltr" value={r.before} onChange={upd(i, "before")} disabled={r.use !== "ext"} placeholder={r.use === "ext" ? "אם ידוע" : "לא נדרש"} /></Field>
-      <Field label="סיווג"><select value={r.type} onChange={upd(i, "type")}><option value="">לפי התיאור</option><option value="ext">חיצונית</option><option value="int">פנימית</option></select></Field>
+      <Input label="תאריך" type="date" value={r.d} onChange={upd(i, "d")} />
+      <Input label="תיאור" words placeholder="למשל: הפקדת לקוח" value={r.name} onChange={upd(i, "name")} />
+      <Input label="סכום (משיכה במינוס)" dir="ltr" value={r.amount} onChange={upd(i, "amount")} />
+      <Input label="שווי תיק רגע לפני" dir="ltr" value={r.before} onChange={upd(i, "before")} disabled={r.use !== "ext"} placeholder={r.use === "ext" ? "אם ידוע" : "לא נדרש"} />
+      <Field label="סיווג"><select value={r.type} onChange={(e) => upd(i, "type")(e.target.value)}><option value="">לפי התיאור</option><option value="ext">חיצונית</option><option value="int">פנימית</option></select></Field>
       <button type="button" className="ghost x" aria-label="מחיקת תנועה" onClick={() => on("rows")(v.rows.filter((_, j) => j !== i))}>מחיקה</button>
       {(r.name || r.type) && <p className="side"><Tag t={r.use === "ext" ? "real" : r.use === "int" ? "ok" : "check"}>{SIDE[r.use]}</Tag> {r.type && r.type !== r.auto.type ? "כך בחרת." : r.auto.why}{r.use === "ext" && !Number.isFinite(n(r.before)) && " כדי שה-TWR יהיה מדויק, צריך גם את שווי התיק רגע לפני התנועה."}</p>}
     </fieldset>)}</div>
@@ -83,7 +84,7 @@ export function Returns() {
     {odd.length > 0 && <p className="warn">כדאי לבדוק: בין {odd.map((x) => `${E.dmy(x.from)} ל-${E.dmy(x.to)} יצאה תשואה של ${E.pct(x.r)}`).join(", ובין ")}. תשואה כזאת היא כמעט תמיד סימן שחסרה תנועה, שנשארה תנועה מהדוגמה, או ש"שווי תיק רגע לפני" לא נכון.</p>}
     {R && <>
       <Big items={[["TWR לתקופה", E.pct(R.twr), lost.length + ask.length ? "חלקי: יש תנועה שלא נכללה" : R.exact ? "מדויק: יש שווי לפני כל תזרים" : "קירוב: חסר שווי לפני תזרים, ולכן שולב Modified Dietz"], ["MWR לתקופה", E.pct(R.mwr), `IRR שנתי: ${E.pct(R.irr)}`], ["Modified Dietz", E.pct(R.dietz.r)], ["רווח בכסף", f(R.gain), `תזרים חיצוני נטו: ${f(R.net)}`]]} />
-      <div className="bar"><Copy text={sheet}>העתקה כטבלת אקסל עם נוסחאות</Copy><small>להדביק בתא A1 של גיליון ריק.</small></div>
+      <div className="bar"><Copy sheet text={sheet}>העתקה כטבלת אקסל עם נוסחאות</Copy><small>להדביק בתא A1 של גיליון ריק.</small></div>
       <h3>הדרך לתשובה</h3>
       <div className="scroll"><table><thead><tr><th>תת-תקופה</th><th>שווי בתחילה</th><th>שווי בסוף</th><th>תשואה</th></tr></thead><tbody>{R.steps.map((s, i) => <tr key={i}><td className="name">{E.dmy(s.from)} – {E.dmy(s.to)}{s.dietz && <small>Modified Dietz, בסיס {f(s.base)}</small>}</td><Cell>{f(s.start)}</Cell><Cell>{f(s.end)}</Cell><Cell>{E.pct(s.r, 3)}</Cell></tr>)}</tbody></table></div>
       <ol className="how">
@@ -118,7 +119,7 @@ export function Classify() {
   const tsv = () => [["נייר", "אפיק", "הסבר", "מה הייתי בודק ואצל מי"], ...rows.map((r) => [r.name, r.cls + (r.sure === "policy" ? " (מזומן או אג\"ח, מדיניות בית)" : ""), r.why, r.check])].map((r) => r.map((c) => c.replace(/\t/g, " ")).join("\t")).join("\n");
   return <>
     <Head title="סיווג נכסים לאפיקים" onExample={() => set(EC)} onClear={() => set("")}>נייר בכל שורה. התשובה אומרת מה בפנים, ומה לבדוק כשלא בטוחים.</Head>
-    <Field label="שמות הניירות"><textarea id="classify-names" rows={8} dir="auto" value={t} onChange={(e) => set(e.target.value)} /></Field>
+    <Field label="שמות הניירות"><Box text={t}><textarea id="classify-names" aria-label="שמות הניירות" rows={8} dir="auto" value={t} onChange={(e) => set(e.target.value)} /></Box></Field>
     <div className="bar"><Copy text={tsv}>העתקה לאקסל</Copy><small>האפיקים: {CLASSES.join(", ")}.</small></div>
     <div className="cards">{rows.map((r, i) => <article key={i}><h3 dir="auto">{r.name}</h3><p><Tag t={r.sure === "yes" ? "ok" : r.sure === "check" ? "timing" : "check"}>{r.cls}</Tag> {r.sure === "policy" ? "מזומן או אג\"ח: שאלת מדיניות" : r.sure === "check" ? "סיווג מקובל, תלוי במדיניות" : r.sure === "none" ? "לא מזוהה" : ""}</p><p>{r.why}</p><p className="do">לבדוק {r.check}</p></article>)}</div>
     <p className="note">הזיהוי הוא לפי השם בלבד. שם יכול להטעות, ולכן מאמתים לפי ISIN מול הפקטשיט.</p>
@@ -151,7 +152,7 @@ export function Bond() {
       {Number.isFinite(dy) && <p>אם התשואה {dy >= 0 ? "תעלה" : "תרד"} ב-{f(Math.abs(dy) * 100)} נקודות אחוז, המחיר {s.exact < 0 ? "ירד" : "יעלה"} בכ-{E.pct(Math.abs(s.linear))} לפי המח״מ המתוקן ({f(b.mod, 2)} × {f(Math.abs(dy) * 100)}%). עם קמירות: {E.pct(Math.abs(s.full))}. בחישוב מלא: {E.pct(Math.abs(s.exact))}. על הערך הנקוב שהזנת זה {f(Math.abs((s.exact * b.dirty * face) / 100))}.</p>}
       <p>הקופון האחרון היה ב-{E.dmy(b.prev)} והבא ב-{E.dmy(b.next)}.</p>
     </> : <p className="warn">חסר נתון, או שמועד הפירעון אינו אחרי הסליקה.</p>}
-    <section><h3>מח״מ משוקלל של תיק</h3><Field label="שם, שווי, מח״מ (שורת כותרת ואז נייר בכל שורה)"><textarea id="pdur" rows={5} dir="auto" value={p} onChange={(e) => set(e.target.value)} /></Field>
+    <section><h3>מח״מ משוקלל של תיק</h3><Field label="שם, שווי, מח״מ (שורת כותרת ואז נייר בכל שורה)"><Box text={p}><textarea id="pdur" aria-label="שם, שווי, מח״מ" rows={5} dir="auto" value={p} onChange={(e) => set(e.target.value)} /></Box></Field>
       {W && <><Big items={[["מח״מ התיק", f(W.duration, 3)], ["שווי", f(W.total, 0)], ["השפעה של עלייה ב-1%", `−${f(W.duration)}%`]]} /><p>כל מח״מ מוכפל במשקל הנייר בתיק: <bdi dir="ltr">{rows.map((r) => `${E.pct(r.value / W.total, 1)} × ${r.duration}`).join(" + ")}</bdi>. ליד כל מח״מ צריך לרשום מקור ותאריך נתון.</p></>}</section>
     <Say><p>מח״מ מתוקן של 6 אומר שעלייה של 1% בתשואה מורידה את המחיר בכ-6%. בריבית משתנה המח״מ קרוב לאפס, כי הקופון מתעדכן לשוק והמחיר כמעט לא צריך לזוז. נשאר סיכון האשראי.</p><p>את המח״מ של קרן זרה לקחתי מהפקטשיט של המנהל, עם תאריך. הוא ברמת הקרן ולא של מחלקת היחידות.</p></Say>
   </>;

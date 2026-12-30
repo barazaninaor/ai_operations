@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import * as E from "../engine.js";
+import { cell } from "../clean.js";
 import { CLASSES } from "../data.js";
 import { EXAMS, table } from "./exams.js";
 import { Enrichment, Quiz, Topics } from "./quiz.jsx";
@@ -70,7 +71,7 @@ function Exam({ x, back }) {
       {x.ret.flows.map((r, i) => <div className="ans flow" key={i}><span>{r[0]}</span><b>{r[1]}</b><span dir="ltr">{f(r[2], 0)}</span><small>{r[3] ? <>שווי לפני: <bdi>{f(r[3])}</bdi></> : r[4] ? "שווי ביום הזה לא ידוע" : ""}</small>
         <select aria-label={"סיווג " + r[1]} disabled={done} value={a.ext?.[i] || ""} onChange={(e) => put("ext", i, e.target.value)}><option value="">בחירה</option><option value="ext">חיצוני</option><option value="int">פנימי</option></select>
         {done && <p className="key">{mark(a.ext?.[i] === (r[4] ? "ext" : "int"))} {r[4] ? "חיצוני" : "פנימי"}: {r[5]}.</p>}</div>)}
-      <Copy text={["תאריך\tתיאור\tסכום\tשווי לפני", ...x.ret.flows.map((r) => [r[0], r[1], r[2], r[3] ?? ""].join("\t"))].join("\n")}>העתקת התנועות</Copy>
+      <Copy text={["תאריך\tתיאור\tסכום\tשווי לפני", ...x.ret.flows.map((r) => [r[0], r[1], cell(r[2]), cell(r[3])].join("\t"))].join("\n")}>העתקת התנועות</Copy>
       <div className="grid"><Input label="TWR, באחוזים" inputMode="decimal" readOnly={done} value={a.twr || ""} onChange={(v) => put("twr", null, v)} /><Input label="MWR לתקופה, באחוזים" inputMode="decimal" readOnly={done} value={a.mwr || ""} onChange={(v) => put("mwr", null, v)} /></div>
       {done && <div className="key"><p>TWR: <b dir="ltr">{E.pct(S.R.twr)}</b>. MWR לתקופה: <b dir="ltr">{E.pct(S.R.mwr)}</b> (IRR שנתי <span dir="ltr">{E.pct(S.R.irr)}</span>).</p>
         <ul>{S.R.steps.map((s, i) => <li key={i}>{E.dmy(s.from)} עד {E.dmy(s.to)}: <bdi dir="ltr">{f(s.start)} → {f(s.end)} = {E.pct(s.r)}</bdi>{s.dietz ? ", לפי Modified Dietz כי חסר שווי ביום התזרים" : ""}</li>)}</ul></div>}

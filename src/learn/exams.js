@@ -1,4 +1,5 @@
 // Practice exams. Every security, client and price here is invented.
+import { cell } from "../clean.js";
 // bank / book: [name, isin, qty, price, ccy, value]. key: [type, root cause]
 export const EXAMS = [
   {
@@ -138,4 +139,4 @@ export const EXAMS = [
   },
 ];
 
-export const table = (ex, side) => [["Security", "ISIN", "Quantity", "Price", "Currency", "Market Value"], ...ex.rows.map((r) => r[side]).filter(Boolean)].map((r) => r.join("\t")).join("\n");
+export const table = (ex, side) => [["Security", "ISIN", "Quantity", "Price", "Currency", "Market Value"], ...ex.rows.map((r) => r[side]).filter(Boolean).map((r) => [r[0], r[1], cell(r[2], 0), cell(r[3]), r[4], cell(r[5])])].map((r) => r.join("\t")).join("\n");

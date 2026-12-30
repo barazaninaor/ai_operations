@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { clean, result } from "./clean.js";
+import { clean, group, result, sheetHtml } from "./clean.js";
 
 // State that survives a refresh. Everything stays in this browser.
 export function useSaved(key, init) {
@@ -9,7 +9,14 @@ export function useSaved(key, init) {
   useEffect(() => { try { localStorage.setItem("ops." + key, JSON.stringify(v)); } catch { /* private window */ } }, [key, v]);
   return [v, set];
 }
-async function toClipboard(t, near) {
+async function toClipboard(t, near, html) {
+  // Only the copy event can carry number formats for Excel
+  if (html) {
+    const put = (e) => { e.preventDefault(); e.clipboardData.setData("text/plain", t); e.clipboardData.setData("text/html", html); };
+    const a = document.createElement("textarea"), back = document.activeElement; a.value = t; near.append(a); a.select(); document.addEventListener("copy", put);
+    const ok = document.execCommand("copy"); document.removeEventListener("copy", put); a.remove(); back?.focus({ preventScroll: true });
+    if (ok) return true;
+  }
   try { await navigator.clipboard.writeText(t); return true; }
   catch {
     const a = document.createElement("textarea");
@@ -17,30 +24,45 @@ async function toClipboard(t, near) {
     const ok = document.execCommand("copy"); a.remove(); return ok;
   }
 }
-// A small button after a value. It copies the text beside it, without notes, ready for Excel.
-export function CopyIcon({ step }) {
+// A small button after a value. It copies the text beside it, without notes, ready for Excel. Beside a field it gets the text itself.
+export function CopyIcon({ step, text }) {
   const [ok, set] = useState("");
   const go = async (e) => {
-    const box = e.currentTarget.parentElement, c = box.cloneNode(true); c.querySelectorAll("small, button").forEach((x) => x.remove());
-    set(await toClipboard((step ? result : clean)(c.textContent), document.body) ? "הועתק" : "ההעתקה נחסמה"); setTimeout(() => set(""), 1400);
+    let t = text;
+    if (t === undefined) { const c = e.currentTarget.parentElement.cloneNode(true); c.querySelectorAll("small, button").forEach((x) => x.remove()); t = (step ? result : clean)(c.textContent); }
+    set(await toClipboard(t, document.body) ? "הועתק" : "ההעתקה נחסמה"); setTimeout(() => set(""), 1400);
   };
   return <button type="button" className="cp" onClick={go} aria-label={ok || "העתקת הערך"} title={ok || "העתקת הערך"}>{ok === "הועתק" ? "✓" : ok ? "✕" : <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3V2.8c0-.7-.6-1.3-1.3-1.3H2.8c-.7 0-1.3.6-1.3 1.3v6.4c0 .7.6 1.3 1.3 1.3H3" /></svg>}</button>;
 }
 export const Cell = ({ children }) => <td className="n">{children}{[children].flat()[0] !== "–" && <CopyIcon />}</td>;
 export const Run = ({ children }) => <bdi dir="ltr" className="run">{children}<CopyIcon step /></bdi>;
-export function Copy({ text, children = "העתקה" }) {
+export function Copy({ text, sheet, children = "העתקה" }) {
   const [ok, set] = useState("");
   const go = async () => {
     const t = typeof text === "function" ? text() : text;
-    set(await toClipboard(t, document.body) ? "הועתק" : "ההעתקה נחסמה");
+    set(await toClipboard(t, document.body, sheet && sheetHtml(t)) ? "הועתק" : "ההעתקה נחסמה");
     setTimeout(() => set(""), 1600);
   };
   return <button type="button" className="ghost" onClick={go} aria-live="polite">{ok || children}</button>;
 }
 export const Field = ({ label, hint, children }) => (<label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>);
-export const Input = ({ label, value, onChange, hint, ...p }) => (
-  <Field label={label} hint={hint}><input value={value} onChange={(e) => onChange(e.target.value)} dir={p.type ? undefined : "auto"} {...p} /></Field>
-);
+// A field with a copy button. text is what the button copies
+export const Box = ({ text, children }) => <span className="box">{children}{text && <CopyIcon text={text} />}</span>;
+// Adds the separators while typing, and keeps the cursor after the same digit
+function typed(e) {
+  const el = e.target, raw = el.value, g = group(raw);
+  if (g !== raw) {
+    const n = raw.slice(0, el.selectionStart).replace(/,/g, "").length; let i = 0;
+    for (let k = 0; k < n; i++) if (g[i] !== ",") k++;
+    el.value = g; el.setSelectionRange(i, i);
+  }
+  return g;
+}
+// words: a field for text, where a number stays exactly as typed
+export const Input = ({ label, value, onChange, hint, words, ...p }) => {
+  const plain = words || p.type, v = plain ? value : group(String(value)), el = <input value={v} onChange={(e) => onChange(plain ? e.target.value : typed(e))} dir={p.type ? undefined : "auto"} aria-label={typeof label === "string" ? label : undefined} {...p} />;
+  return <Field label={label} hint={hint}>{p.type === "search" ? el : <Box text={p.type === "date" ? v.split("-").reverse().join("/") : words ? v : clean(v)}>{el}</Box>}</Field>;
+};
 export const Select = ({ label, value, onChange, options, hint }) => (
   <Field label={label} hint={hint}><select value={value} onChange={(e) => onChange(e.target.value)}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></Field>
 );

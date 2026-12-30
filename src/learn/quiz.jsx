@@ -36,7 +36,7 @@ export function Quiz({ id }) {
       return <li key={r}><fieldset><legend><T>{x.q}</T></legend>
         {x.line && <blockquote dir="ltr" lang="en">{x.line}</blockquote>}
         {x.o && shuffle(x.o, s.seed + n * 7919).map((o) => <label key={o} dir={x.ltr ? "ltr" : undefined} className={"chk opt" + (s.done && o === x.o[0] ? " right" : s.done && o === v ? " bad" : "")}><input type="radio" name={r} checked={v === o} disabled={s.done} onChange={() => put(o)} /><span><T>{o}</T></span></label>)}
-        {"a" in x && <Input label={typeof x.a === "string" ? "תאריך, יום/חודש/שנה" : "התשובה" + (x.unit ? `, ${x.unit}` : "")} hint={x.hint} value={v} onChange={put} readOnly={s.done} autoComplete="off" />}
+        {"a" in x && <Input label={typeof x.a === "string" ? "תאריך, יום/חודש/שנה" : "התשובה" + (x.unit ? `, ${x.unit}` : "")} words={typeof x.a === "string"} hint={x.hint} value={v} onChange={put} readOnly={s.done} autoComplete="off" />}
         {x.open && <Field label="התשובה שלך"><textarea rows={6} dir={x.ltr ? "ltr" : "auto"} value={v} readOnly={s.done} onChange={(e) => put(e.target.value)} /></Field>}
         {s.done && <div className="key">{x.open ? <><h3>תשובה לדוגמה</h3><p className="pre" dir={x.ltr ? "ltr" : undefined}>{x.open}</p><h3>סמן מה הופיע אצלך</h3>{x.c.map((c, j) => <label className="chk" key={c}><input type="checkbox" checked={!!s.tick[r]?.[j]} onChange={(e) => { const on = e.target.checked; set((p) => ({ ...p, tick: { ...p.tick, [r]: { ...p.tick[r], [j]: on } } })); }} />{c}</label>)}</>
           : <p><b className={pts[n] ? "yes" : "no"}>{pts[n] ? "נכון." : v ? "לא נכון." : "לא ענית."}</b> {!pts[n] && "a" in x && <>התשובה: <bdi dir="ltr">{show(x)}</bdi>. </>}<T>{x.w}</T></p>}

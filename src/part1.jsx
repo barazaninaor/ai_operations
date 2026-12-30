@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import * as E from "./engine.js";
+import { cell } from "./clean.js";
 import { TAX } from "./data.js";
-import { Ask, Big, Cell, Copy, Field, Head, Input, KIND, Say, Select, Tag, useForm } from "./ui.jsx";
+import { Ask, Big, Box, Cell, Copy, Field, Head, Input, KIND, Say, Select, Tag, useForm } from "./ui.jsx";
 
 const n = E.num, f = E.fmt;
 const EX = {
@@ -22,12 +23,11 @@ Cash USD		32,871.50	1	USD	32,871.50`,
 };
 const Paste = ({ label, value, onChange, rows, id }) => (
   <Field label={label} hint={value.trim() ? `זוהו ${rows.length} שורות. עמודות: ${(rows.columns || []).map((c) => COL[c]).join(", ") || "לא זוהו, בדוק את שורת הכותרת"}` : "להעתיק מאקסל כולל שורת הכותרת ולהדביק כאן"}>
-    <textarea id={id} rows={8} dir="ltr" spellCheck={false} wrap="off" value={value} onChange={(e) => onChange(e.target.value)} />
+    <Box text={value}><textarea id={id} aria-label={label} rows={8} dir="ltr" spellCheck={false} wrap="off" value={value} onChange={(e) => onChange(e.target.value)} /></Box>
   </Field>
 );
 const COL = { id: "מזהה", isin: "ISIN", accrued: "ריבית צבורה", qty: "כמות", ccy: "מטבע", date: "תאריך", amount: "סכום", value: "שווי", price: "מחיר", name: "שם" };
 const SURE = { high: "ודאות גבוהה", mid: "השערה סבירה, לאמת", low: "לא ידוע, לברר" };
-const plain = (x) => (Number.isFinite(x) ? String(Math.round(x * 1e6) / 1e6) : "");
 const clean = (s) => String(s ?? "").replace(/[\t\n]/g, " ");
 
 export function Recon() {
@@ -36,13 +36,13 @@ export function Recon() {
   const rows = useMemo(() => E.reconcile(bank, books), [bank, books]);
   const count = (t) => rows.filter((r) => r.type === t).length;
   const tsv = () => [["נייר", "כמות בנק", "כמות ספרים", "פער כמות", "מחיר בנק", "מחיר ספרים", "פער מחיר", "שווי בנק", "שווי ספרים", "פער שווי", "סיווג", "סיבת שורש", "פעולה"],
-    ...rows.map((r, i) => { const k = i + 2, a = r.bank, b = r.book; return [clean((a || b).name), plain(a?.qty), plain(b?.qty), `=B${k}-C${k}`, plain(a?.price), plain(b?.price), `=E${k}-F${k}`, a ? plain(E.valueOf(a)) : "", b ? plain(E.valueOf(b)) : "", `=H${k}-I${k}`, KIND[r.type], clean(r.cause), clean(r.action)]; })].map((r) => r.join("\t")).join("\n");
+    ...rows.map((r, i) => { const k = i + 2, a = r.bank, b = r.book, d = [a?.qty, b?.qty].every((x) => !Number.isFinite(x) || Number.isInteger(x)) ? 0 : 2; return [clean((a || b).name), cell(a?.qty, d), cell(b?.qty, d), `=B${k}-C${k}`, cell(a?.price), cell(b?.price), `=E${k}-F${k}`, a ? cell(E.valueOf(a)) : "", b ? cell(E.valueOf(b)) : "", `=H${k}-I${k}`, KIND[r.type], clean(r.cause), clean(r.action)]; })].map((r) => r.join("\t")).join("\n");
   return <>
     <Head title="התאמת החזקות" onExample={() => set(EX)} onClear={() => set({ bank: "", books: "" })}>דוח הבנק מול ספרי המשרד, באותו תאריך. כל פער מקבל סיווג, סיבת שורש ופעולה.</Head>
     <div className="two"><Paste id="recon-bank" label="דוח הבנק" value={v.bank} onChange={on("bank")} rows={bank} /><Paste id="recon-books" label="ספרי המשרד" value={v.books} onChange={on("books")} rows={books} /></div>
     {rows.length > 0 && <>
       <Big items={["real", "timing", "conv", "check", "ok"].map((t) => [KIND[t], count(t)])} />
-      <div className="bar"><Copy text={tsv}>העתקה לאקסל עם נוסחאות</Copy><small>להדביק בתא A1 של גיליון ריק.</small></div>
+      <div className="bar"><Copy sheet text={tsv}>העתקה לאקסל עם נוסחאות</Copy><small>להדביק בתא A1 של גיליון ריק.</small></div>
       <div className="scroll"><table><thead><tr><th>נייר</th><th>פער כמות</th><th>פער שווי</th><th>סיווג</th><th>סיבת שורש ופעולה</th></tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i}><td className="name">{(r.bank || r.book).name}<small>{(r.bank || r.book).isin}</small></td><Cell>{r.dq ? f(r.dq, Number.isInteger(r.dq) ? 0 : 2) : "0"}</Cell><Cell>{f(r.dv)}</Cell><td><Tag t={r.type} /><small>{SURE[r.sure]}</small></td><td className="why"><p>{r.cause}</p><p className="do">{r.action}</p></td></tr>)}</tbody></table></div>
       <p className="note">פער = בנק פחות ספרים. האתר מזהה דפוסים במספרים ואינו רואה את האסמכתה, ולכן כל סיבה היא השערה עד שבדקת מול תנועה, הודעה תאגידית או אישור עסקה.</p>
@@ -71,14 +71,14 @@ export function Moves() {
   const per = {};
   rows.forEach((r) => { const c = (r.bank || r.book).ccy || "ללא מטבע"; per[c] = (per[c] || 0) + r.diff; });
   const ks = Object.keys(per), target = n(v.target), gap = ks.length === 1 && Number.isFinite(target) ? target - per[ks[0]] : NaN;
-  const tsv = () => [["תיאור", "תאריך בנק", "תאריך ספרים", "סכום בנק", "סכום ספרים", "פער", "סיווג", "סיבת שורש"], ...rows.map((r, i) => [clean((r.bank || r.book).name), E.dmy(r.bank?.date), E.dmy(r.book?.date), plain(r.bank?.amount) || 0, plain(r.book?.amount) || 0, `=D${i + 2}-E${i + 2}`, KIND[r.type], clean(r.cause)]), ["סך הכול", "", "", `=SUM(D2:D${rows.length + 1})`, `=SUM(E2:E${rows.length + 1})`, `=SUM(F2:F${rows.length + 1})`]].map((r) => r.join("\t")).join("\n");
+  const tsv = () => [["תיאור", "תאריך בנק", "תאריך ספרים", "סכום בנק", "סכום ספרים", "פער", "סיווג", "סיבת שורש"], ...rows.map((r, i) => [clean((r.bank || r.book).name), E.dmy(r.bank?.date), E.dmy(r.book?.date), cell(r.bank?.amount), cell(r.book?.amount), `=D${i + 2}-E${i + 2}`, KIND[r.type], clean(r.cause)]), ["סך הכול", "", "", `=SUM(D2:D${rows.length + 1})`, `=SUM(E2:E${rows.length + 1})`, `=SUM(F2:F${rows.length + 1})`]].map((r) => r.join("\t")).join("\n");
   return <>
     <Head title="התאמת תנועות ומזומן" onExample={() => set(EM)} onClear={() => set({ bank: "", books: "", target: "" })}>מסביר פער ביתרת המזומן דרך התנועות: עיתוי, ברוטו מול נטו, כפילות או סימן הפוך.</Head>
     <div className="two"><Paste id="moves-bank" label="תנועות הבנק" value={v.bank} onChange={on("bank")} rows={bank} /><Paste id="moves-books" label="תנועות הספרים" value={v.books} onChange={on("books")} rows={books} /></div>
     <div className="grid"><Input id="moves-target" label="פער המזומן שצריך להסביר" hint="יתרת בנק פחות יתרת ספרים" value={v.target} onChange={on("target")} inputMode="decimal" /></div>
     {rows.length > 0 && <>
       <Big items={[...ks.map((c) => [`סך הפערים, ${c}`, f(per[c])]), Number.isFinite(gap) && [Math.abs(gap) < 0.01 ? "הפער מוסבר במלואו" : "נשאר לא מוסבר", f(gap)]]} />
-      <div className="bar"><Copy text={tsv}>העתקה לאקסל עם נוסחאות</Copy></div>
+      <div className="bar"><Copy sheet text={tsv}>העתקה לאקסל עם נוסחאות</Copy></div>
       <div className="scroll"><table><thead><tr><th>תנועה</th><th>בנק</th><th>ספרים</th><th>פער</th><th>סיווג</th><th>סיבת שורש ופעולה</th></tr></thead>
         <tbody>{rows.map((r, i) => <tr key={i}><td className="name">{(r.bank || r.book).name}<small>{[r.bank?.id, r.book?.id].filter(Boolean).join(" · ")}</small></td><Cell>{r.bank ? f(r.bank.amount) : "–"}<small>{E.dmy(r.bank?.date)}</small></Cell><Cell>{r.book ? f(r.book.amount) : "–"}<small>{E.dmy(r.book?.date)}</small></Cell><Cell>{f(r.diff)}</Cell><td><Tag t={r.type} /></td><td className="why"><p>{r.cause}</p><p className="do">{r.action}</p></td></tr>)}</tbody></table></div>
     </>}
@@ -144,7 +144,7 @@ export function Settle() {
     <Ask onReset={same(v, SETTLE, Object.keys(SETTLE)) ? null : () => set(SETTLE)}>קנייה בארה״ב ביום שני, 30/11/2026. באיזה תאריך היא מסולקת, והאם היא אמורה להופיע בדוח הבנק של אותו יום?</Ask>
     <div className="grid"><Select label="שוק" value={v.market} onChange={on("market")} options={Object.entries(E.MARKETS).map(([k, x]) => [k, x.name])} />
       <Input label="תאריך עסקה" type="date" value={v.trade} onChange={on("trade")} /><Input label="תאריך הדוח" type="date" value={v.report} onChange={on("report")} />
-      <Input label="חגים בשוק" hint="למשל 26/11/2026. האתר לא יודע חגים לבד" value={v.hol} onChange={on("hol")} /></div>
+      <Input label="חגים בשוק" hint="למשל 26/11/2026. האתר לא יודע חגים לבד" value={v.hol} words onChange={on("hol")} /></div>
     {r?.error && <p className="warn">{r.error}</p>}
     {r?.date && <><Big items={[["תאריך סליקה", E.dmy(r.date), day(r.date)], ["מחזור", `T+${r.lag}`], ["בספרים בתאריך הדוח", inBooks ? "כן" : "לא"], ["בבנק בתאריך הדוח", inBank ? "כן" : "לא"]]} />
       <p>{!inBooks ? "העסקה אחרי תאריך הדוח, ולכן לא אמורה להופיע באף צד." : inBank ? "העסקה הייתה אמורה להסתלק עד תאריך הדוח. אם היא חסרה בבנק, זה פער אמיתי: סליקה שנכשלה או הוראה שלא בוצעה." : "העסקה נמצאת בספרים ועוד לא בבנק. זה פער עיתוי, והוא ייסגר בתאריך הסליקה."}</p></>}
